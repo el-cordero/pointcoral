@@ -31,11 +31,11 @@ Useful links:
 
 }
 \author{
-\strong{Maintainer}: Elvin Cordero \email{cordero.elvin@gmail.com} (\href{https://orcid.org/0009-0003-8025-283X}{ORCID})
+\strong{Maintainer}: Elvin Cordero \email{elvin.cordero@seamountgeo.com} (\href{https://orcid.org/0009-0003-8025-283X}{ORCID})
 
 Authors:
 \itemize{
-  \item Elvin Cordero \email{cordero.elvin@gmail.com} (\href{https://orcid.org/0009-0003-8025-283X}{ORCID})
+  \item Elvin Cordero \email{elvin.cordero@seamountgeo.com} (\href{https://orcid.org/0009-0003-8025-283X}{ORCID})
 }
 
 }

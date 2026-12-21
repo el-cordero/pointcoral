@@ -2,7 +2,7 @@ Package: pointcoral
 Title: Local Point-Count Processing for Coral Photoquadrats
 Version: 0.2.0
 Authors@R:
-    person("Elvin", "Cordero", email = "cordero.elvin@gmail.com",
+    person("Elvin", "Cordero", email = "elvin.cordero@seamountgeo.com",
            role = c("aut", "cre"),
            comment = c(ORCID = "0009-0003-8025-283X"))
 Description: Imports Coral Point Count with Excel extensions (CPCe)

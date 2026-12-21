@@ -85,7 +85,6 @@ Re-run analyses made with 0.1.0 before comparing them with new output.
   README, and the website.
 - Redesigned the website with a lighter theme, a shorter home page, and
   shorter articles. The citation page now lists only what to cite.
-- Maintainer email changed to cordero.elvin@gmail.com.
 - Removed Finder/iCloud conflict copies (files ending in " 2") and added
   ignore rules so they cannot be built into the package again.
 
