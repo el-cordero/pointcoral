@@ -1,12 +1,16 @@
-# Export point labels in a simple CoralNet-style CSV
+# Export point labels in CoralNet's annotation CSV format
 
-This helper writes local point labels only. It does not connect to
-CoralNet.
+Writes a CSV with CoralNet's annotation-upload columns `Name`, `Row`,
+`Column`, and `Label`. Rows and columns are 0-based pixel positions in
+the image, matching CoralNet. This helper only writes a local file; it
+does not connect to CoralNet. Every label must exist (as a short code)
+in the CoralNet source's labelset, so `class_col` usually should be
+`"raw_code"`.
 
 ## Usage
 
 ``` r
-export_coralnet_points(points, out_dir)
+export_coralnet_points(points, out_dir, class_col = "raw_code")
 ```
 
 ## Arguments
@@ -18,6 +22,10 @@ export_coralnet_points(points, out_dir)
 - out_dir:
 
   Output directory.
+
+- class_col:
+
+  Label column written to `Label`. Defaults to the raw CPCe code.
 
 ## Value
 
@@ -31,5 +39,5 @@ export_coralnet_points(
   read_cpce_file(cpc),
   file.path(tempdir(), "pointcoral-coralnet-example")
 )
-#> [1] "/tmp/RtmpLwJlKK/pointcoral-coralnet-example/coralnet_points.csv"
+#> [1] "/tmp/RtmptjmhRt/pointcoral-coralnet-example/coralnet_points.csv"
 ```

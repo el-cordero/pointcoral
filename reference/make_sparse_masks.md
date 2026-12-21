@@ -1,8 +1,8 @@
 # Create sparse semantic segmentation masks from point labels
 
-Writes sparse masks where point neighborhoods contain `class_id` values
-and all unlabeled pixels are `ignore_index`. These are weak labels, not
-dense human-annotated segmentation masks.
+Writes 8-bit PNG masks where pixels near each point contain that point's
+`class_id` and all other pixels are `ignore_index`. These are weak
+labels, not dense human-annotated segmentation masks.
 
 ## Usage
 
@@ -13,8 +13,9 @@ make_sparse_masks(
   out_dir,
   radius = 3,
   ignore_index = 255,
-  background_index = 0,
-  class_col = "ml_class"
+  background_index = NULL,
+  class_col = "ml_class",
+  class_lookup = NULL
 )
 ```
 
@@ -38,12 +39,15 @@ make_sparse_masks(
 
 - ignore_index:
 
-  Pixel value for unlabeled pixels.
+  Pixel value for unlabeled pixels (0 to 255). It must not equal any
+  class ID.
 
 - background_index:
 
-  Reserved background value. Included for downstream schemas; unlabeled
-  pixels still default to `ignore_index`.
+  Optional value reserved for a background class in downstream schemas.
+  Sparse masks never write it; when supplied it is checked against class
+  IDs and recorded in the manifest. The default `NULL` reserves nothing,
+  because class IDs from crosswalks usually start at 0.
 
 - class_col:
 
@@ -51,9 +55,22 @@ make_sparse_masks(
   Defaults to `ml_class`, with automatic fallback to raw CPCe labels for
   bare workflows without a crosswalk.
 
+- class_lookup:
+
+  Optional fixed class lookup; see
+  [`make_ml_points()`](https://el-cordero.github.io/pointcoral/reference/make_ml_points.md).
+
 ## Value
 
 A mask manifest tibble.
+
+## Details
+
+Each pixel within `radius` of one or more points takes the class of the
+nearest point, so the mask does not depend on row order. The manifest
+records `n_conflict_pixels`, the number of pixels within reach of points
+with different classes; a large value means `radius` is too big for the
+point spacing.
 
 ## Examples
 
@@ -68,9 +85,10 @@ make_sparse_masks(
   radius = 2,
   class_col = "raw_label"
 )
-#> # A tibble: 1 × 9
-#>   image_path         image_id mask_path image_width image_height n_points radius
-#>   <chr>              <chr>    <chr>           <int>        <int>    <int>  <dbl>
-#> 1 /home/runner/work… HIW_158… /tmp/Rtm…         900          566        3      2
-#> # ℹ 2 more variables: ignore_index <int>, background_index <int>
+#> # A tibble: 1 × 11
+#>   image_path                image_id mask_path image_width image_height n_points
+#>   <chr>                     <chr>    <chr>           <int>        <int>    <int>
+#> 1 /home/runner/work/_temp/… HIW_158… /tmp/Rtm…         900          566        3
+#> # ℹ 5 more variables: n_conflict_pixels <int>, radius <dbl>,
+#> #   ignore_index <int>, background_index <int>, split <chr>
 ```

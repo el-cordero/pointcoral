@@ -1,14 +1,14 @@
 # Package index
 
-## Import CPCe annotations and match images
-
-Read supported CPCe files and tables, match images, and convert
-coordinates.
+## Import
 
 - [`read_cpce_file()`](https://el-cordero.github.io/pointcoral/reference/read_cpce_file.md)
   :
 
   Read one CPCe `.cpc` file
+
+- [`read_cpce_folder()`](https://el-cordero.github.io/pointcoral/reference/read_cpce_folder.md)
+  : Read CPCe files and exports from a folder
 
 - [`read_cpce_export()`](https://el-cordero.github.io/pointcoral/reference/read_cpce_export.md)
   : Read a CPCe CSV or Excel export
@@ -18,19 +18,16 @@ coordinates.
 
   Read `_raw` sheets from a CPCe output workbook
 
-- [`read_cpce_folder()`](https://el-cordero.github.io/pointcoral/reference/read_cpce_folder.md)
-  : Read CPCe files and exports from a folder
-
 - [`match_images()`](https://el-cordero.github.io/pointcoral/reference/match_images.md)
   : Match CPCe point rows to image files
 
 - [`convert_cpce_coords()`](https://el-cordero.github.io/pointcoral/reference/convert_cpce_coords.md)
   : Convert CPCe coordinates to image pixel coordinates
 
-## Standardize labels and classes
+## Organize
 
-Read, check, and apply project-specific label crosswalks.
-
+- [`add_image_metadata()`](https://el-cordero.github.io/pointcoral/reference/add_image_metadata.md)
+  : Add site, transect, and other image metadata
 - [`read_label_crosswalk()`](https://el-cordero.github.io/pointcoral/reference/read_label_crosswalk.md)
   : Read a label crosswalk
 - [`check_crosswalk()`](https://el-cordero.github.io/pointcoral/reference/check_crosswalk.md)
@@ -40,9 +37,7 @@ Read, check, and apply project-specific label crosswalks.
 - [`make_class_lookup()`](https://el-cordero.github.io/pointcoral/reference/make_class_lookup.md)
   : Make a class lookup table
 
-## Validate and visually review points
-
-Detect table problems and create image-based quality-control products.
+## Check
 
 - [`validate_points()`](https://el-cordero.github.io/pointcoral/reference/validate_points.md)
   : Validate a point table
@@ -53,10 +48,7 @@ Detect table problems and create image-based quality-control products.
 - [`write_qc_overlays()`](https://el-cordero.github.io/pointcoral/reference/write_qc_overlays.md)
   : Write QC overlays for point annotations
 
-## Calculate and write point-count summaries
-
-Summarize observed point labels at image, transect, site, or custom
-levels.
+## Summarize
 
 - [`summarize_points()`](https://el-cordero.github.io/pointcoral/reference/summarize_points.md)
   : Summarize point counts and percent cover
@@ -69,10 +61,7 @@ levels.
 - [`write_summary_tables()`](https://el-cordero.github.io/pointcoral/reference/write_summary_tables.md)
   : Write ecological summary tables
 
-## Prepare machine-learning datasets
-
-Split, export, crop, and encode point annotations for local downstream
-workflows.
+## Export
 
 - [`split_ml_points()`](https://el-cordero.github.io/pointcoral/reference/split_ml_points.md)
   : Split ML points into train/validation/test sets
@@ -85,22 +74,20 @@ workflows.
 - [`make_sparse_masks()`](https://el-cordero.github.io/pointcoral/reference/make_sparse_masks.md)
   : Create sparse semantic segmentation masks from point labels
 - [`export_coralnet_points()`](https://el-cordero.github.io/pointcoral/reference/export_coralnet_points.md)
-  : Export point labels in a simple CoralNet-style CSV
+  : Export point labels in CoralNet's annotation CSV format
 - [`export_yolo_classification()`](https://el-cordero.github.io/pointcoral/reference/export_yolo_classification.md)
   : Export YOLO-style classification patches
 - [`export_segformer_sparse()`](https://el-cordero.github.io/pointcoral/reference/export_segformer_sparse.md)
   : Export SegFormer-style sparse masks
 
-## Run end-to-end workflows
+## Full workflow
 
-Coordinate the common import, summary, QC, and export steps.
-
-- [`write_pointcoral_dataset()`](https://el-cordero.github.io/pointcoral/reference/write_pointcoral_dataset.md)
-  : Write a complete pointcoral dataset from imported points
 - [`run_pointcoral()`](https://el-cordero.github.io/pointcoral/reference/run_pointcoral.md)
   : Run the full pointcoral workflow from folders
+- [`write_pointcoral_dataset()`](https://el-cordero.github.io/pointcoral/reference/write_pointcoral_dataset.md)
+  : Write a complete pointcoral dataset from imported points
 
-## Package overview
+## Package
 
 - [`pointcoral`](https://el-cordero.github.io/pointcoral/reference/pointcoral-package.md)
   [`pointcoral-package`](https://el-cordero.github.io/pointcoral/reference/pointcoral-package.md)

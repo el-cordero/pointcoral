@@ -1,7 +1,8 @@
 # Write ecological summary tables
 
 Writes image-, transect-, and site-level summaries for one or more class
-columns, plus a class lookup table when possible.
+columns, plus a class lookup table when possible. Transect and site
+tables are skipped when that column is empty.
 
 ## Usage
 
@@ -9,7 +10,9 @@ columns, plus a class lookup table when possible.
 write_summary_tables(
   points,
   out_dir,
-  class_cols = c("major_category", "clean_label", "ml_class")
+  class_cols = c("major_category", "clean_label", "ml_class"),
+  exclude = NULL,
+  use_include = TRUE
 )
 ```
 
@@ -27,6 +30,15 @@ write_summary_tables(
 
   Class columns to summarize.
 
+- exclude:
+
+  Optional class labels (values of `class_col`) to drop from the summary
+  and its denominators.
+
+- use_include:
+
+  Whether to drop rows where `include_in_analysis` is `FALSE`.
+
 ## Value
 
 A named list of written file paths.
@@ -39,15 +51,12 @@ pts <- read_cpce_file(cpc)
 out_dir <- file.path(tempdir(), "pointcoral-summary-example")
 write_summary_tables(pts, out_dir, class_cols = "raw_label")
 #> $image_summary
-#> [1] "/tmp/RtmpLwJlKK/pointcoral-summary-example/image_summary.csv"
-#> 
-#> $transect_summary
-#> [1] "/tmp/RtmpLwJlKK/pointcoral-summary-example/transect_summary.csv"
+#> [1] "/tmp/RtmptjmhRt/pointcoral-summary-example/image_summary.csv"
 #> 
 #> $site_summary
-#> [1] "/tmp/RtmpLwJlKK/pointcoral-summary-example/site_summary.csv"
+#> [1] "/tmp/RtmptjmhRt/pointcoral-summary-example/site_summary.csv"
 #> 
 #> $class_lookup
-#> [1] "/tmp/RtmpLwJlKK/pointcoral-summary-example/class_lookup.csv"
+#> [1] "/tmp/RtmptjmhRt/pointcoral-summary-example/class_lookup.csv"
 #> 
 ```

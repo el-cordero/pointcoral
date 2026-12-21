@@ -1,8 +1,8 @@
 # Convert CPCe coordinates to image pixel coordinates
 
-Converts point coordinates from the CPCe coordinate space to actual
-image pixels by proportional scaling. Original CPCe coordinates are
-preserved.
+Converts point coordinates from the CPCe coordinate space to pixel
+indices in the matched image by proportional scaling. Original CPCe
+coordinates are preserved.
 
 ## Usage
 
@@ -36,6 +36,17 @@ convert_cpce_coords(
 
 A tibble with updated `x_px` and `y_px` columns.
 
+## Pixel convention
+
+`x_px` and `y_px` are **0-based pixel indices**: column 0 is the left
+edge, row 0 is the top edge, and valid values run from 0 to
+`image_width - 1` and 0 to `image_height - 1`. This is the convention
+used by CoralNet, `magick` crop offsets, and most Python imaging
+libraries. A point is assigned to the pixel that contains it
+([`floor()`](https://rdrr.io/r/base/Round.html) of the scaled position);
+a point lying exactly on the right or bottom border is assigned to the
+last pixel.
+
 ## Examples
 
 ``` r
@@ -46,5 +57,5 @@ convert_cpce_coords(pts, 100, 50, 1000, 500)
 #>    <dbl>  <dbl>      <dbl>       <dbl>       <int>        <int> <int> <int>
 #> 1      0      0        100          50        1000          500     0     0
 #> 2     50     25        100          50        1000          500   500   250
-#> 3    100     50        100          50        1000          500  1000   500
+#> 3    100     50        100          50        1000          500   999   499
 ```

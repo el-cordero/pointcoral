@@ -44,5 +44,5 @@ write_qc_overlays(
 #> # A tibble: 1 × 5
 #>   image_path                            image_id overlay_path n_points label_col
 #>   <chr>                                 <chr>    <chr>           <int> <chr>    
-#> 1 /home/runner/work/_temp/Library/poin… HIW_158… /tmp/RtmpLw…        5 raw_label
+#> 1 /home/runner/work/_temp/Library/poin… HIW_158… /tmp/Rtmptj…        5 raw_label
 ```

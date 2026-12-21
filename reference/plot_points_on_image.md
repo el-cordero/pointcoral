@@ -45,5 +45,5 @@ plot_points_on_image(pts$image_path[1], pts[1:5, ], label_col = "raw_label")
 #> # A tibble: 1 × 7
 #>   format width height colorspace matte filesize density
 #>   <chr>  <int>  <int> <chr>      <lgl>    <int> <chr>  
-#> 1 PNG      900    566 sRGB       FALSE   827697 72x72  
+#> 1 PNG      900    566 sRGB       FALSE   995533 +72x+72
 ```

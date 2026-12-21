@@ -1,125 +1,107 @@
-# Coordinates, image matching, and quality control
-
-Coordinate errors can leave percent counts numerically unchanged while
-making the associated image evidence and ML crops wrong. Treat visual QC
-as a required handoff between import and interpretation.
+# Coordinates and quality control
 
 ``` r
 
 library(pointcoral)
+example_dir <- system.file("extdata", package = "pointcoral")
 ```
 
-## Two coordinate spaces
+## How CPCe stores positions
 
-Imported `.cpc` rows can contain:
-
-- `cpce_x`, `cpce_y`: original CPCe display/region coordinates;
-- `cpce_width`, `cpce_height`: the coordinate-space dimensions used for
-  conversion;
-- `x_px`, `y_px`: integer coordinates in the matched image; and
-- `image_width`, `image_height`: image dimensions in pixels.
-
-[`convert_cpce_coords()`](https://el-cordero.github.io/pointcoral/reference/convert_cpce_coords.md)
-uses proportional scaling independently for each axis.
+A `.cpc` file records each point in CPCe units, 15 per pixel of the
+photo that was annotated. The header gives the size of the whole photo
+in the same units, and the next four lines give the annotation border.
 
 ``` r
 
-example_points <- data.frame(
-  cpce_x = c(0, 25, 50, 100),
-  cpce_y = c(0, 10, 25, 50)
-)
+hiw <- read_cpce_file(file.path(example_dir, "HIW_158_W_U-1.cpc"))
+unique(hiw[c(
+  "cpce_header_width", "cpce_header_height", "roi_x_max", "roi_y_max",
+  "image_width", "image_height"
+)])
+#> # A tibble: 1 × 6
+#>   cpce_header_width cpce_header_height roi_x_max roi_y_max image_width
+#>               <dbl>              <dbl>     <dbl>     <dbl>       <int>
+#> 1             45600              28680    45582.    28659.         900
+#> # ℹ 1 more variable: image_height <int>
+```
+
+pointcoral divides each position by the header size and multiplies by
+the size of the photo it finds. A resized copy of the photo therefore
+still lines up. The border is only used to flag points that fall outside
+it (`inside_roi`).
+
+Versions before 0.2.0 scaled by the border. Use `scale_by = "roi"` only
+to reproduce old results.
+
+## Pixel positions
+
+`x_px` and `y_px` count from 0 at the top left corner, the same
+convention as CoralNet and most Python libraries. Valid values run from
+0 to width minus 1 and from 0 to height minus 1.
+
+``` r
 
 convert_cpce_coords(
-  example_points,
-  cpce_width = 100,
-  cpce_height = 50,
-  image_width = 1000,
-  image_height = 500
+  data.frame(cpce_x = c(0, 50, 100), cpce_y = c(0, 25, 50)),
+  cpce_width = 100, cpce_height = 50, image_width = 1000, image_height = 500
 )
-#> # A tibble: 4 × 8
+#> # A tibble: 3 × 8
 #>   cpce_x cpce_y cpce_width cpce_height image_width image_height  x_px  y_px
 #>    <dbl>  <dbl>      <dbl>       <dbl>       <int>        <int> <int> <int>
 #> 1      0      0        100          50        1000          500     0     0
-#> 2     25     10        100          50        1000          500   250   100
-#> 3     50     25        100          50        1000          500   500   250
-#> 4    100     50        100          50        1000          500  1000   500
+#> 2     50     25        100          50        1000          500   500   250
+#> 3    100     50        100          50        1000          500   999   499
 ```
 
-The function does not rotate, mirror, crop, georeference, or correct
-lens distortion. The current `.cpc` parser uses ROI maxima as the
-coordinate-space dimensions when available because that geometry fits
-the bundled fixtures. Other CPCe configurations require verification.
+Add 1 when you index an R matrix with them.
 
-## Basename image matching
+## Matching photos
 
 [`match_images()`](https://el-cordero.github.io/pointcoral/reference/match_images.md)
-searches under `image_root` and matches `image_file` by basename. This
-helps when a `.cpc` file contains an old Windows path but the same image
-now lives on macOS or Linux.
+and `read_cpce_folder(image_root = ...)` find photos by file name, so
+old Windows paths stored in the `.cpc` files do not matter. Two photos
+with the same file name in different folders are ambiguous. pointcoral
+warns and uses the first one, so rename them before analysis.
 
-Basenames must be unique. If two directories contain `transect_01.jpg`,
-the first match is used with a warning. Rename files or separate
-projects before a release analysis; a successful basename match does not
-prove image identity.
-
-## Table validation
+## Validation
 
 ``` r
 
-example_dir <- system.file("extdata", package = "pointcoral")
 points <- read_cpce_folder(example_dir, image_root = example_dir, recursive = FALSE)
 validate_points(points)
 #> # A tibble: 1 × 4
-#>   check severity     n details                      
-#>   <chr> <chr>    <int> <chr>                        
-#> 1 ok    info         0 No validation issues detected
+#>   check            severity     n details                                       
+#>   <chr>            <chr>    <int> <chr>                                         
+#> 1 missing_transect info         2 No transect recorded; add it with add_image_m…
 ```
 
-To see the report structure, introduce deterministic problems in a copy:
+[`validate_points()`](https://el-cordero.github.io/pointcoral/reference/validate_points.md)
+reports
+
+- missing labels, coordinates, photos, or photo sizes
+- repeated point numbers within a photo
+- points outside the photo or outside the CPCe border
+- photos whose shape differs from the CPCe header by more than 1
+  percent, which usually means a cropped, rotated, or wrong photo
+- missing site or transect information
+
+It only reports problems. Nothing is removed.
+
+## Overlays
 
 ``` r
 
-bad <- points
-bad$raw_label[1] <- NA_character_
-bad$x_px[2] <- bad$image_width[2] + 50L
-validate_points(bad)
-#> # A tibble: 2 × 4
-#>   check                     severity     n details                              
-#>   <chr>                     <chr>    <int> <chr>                                
-#> 1 missing_raw_labels        warning      1 Rows with missing raw_label values   
-#> 2 coordinates_outside_image warning      1 Pixel coordinates outside image boun…
-```
-
-Validation reports issues; it does not change the input or decide
-whether a row should be excluded.
-
-## Visual overlay
-
-``` r
-
-write_qc_overlays(
-  points,
-  image_root = example_dir,
-  out_dir = "project_outputs/qc",
-  label_col = "raw_label"
+one <- points[points$image_id == "HIW_158_W_U-1", ]
+plot_points_on_image(
+  one$image_path[1], one,
+  label_col = "raw_label", point_size = 6
 )
 ```
 
-Review at least:
+![Photoquadrat with numbered CPCe points and their labels drawn on
+top.](coordinates-and-qc_files/figure-html/overlay-1.png)
 
-1.  points near all four image edges;
-2.  recognizable structures and the expected image orientation;
-3.  labels around mixed or ambiguous benthic cover;
-4.  out-of-frame, repeated, or unexpectedly clustered points; and
-5.  the exact source image and CPCe file identity.
-
-An overlay is evidence that points appear in plausible locations. It
-cannot confirm sampling randomness, taxonomic correctness, or ecological
-representativeness.
-
-## Units and conventions
-
-Coordinates and patch/mask radii are in pixels, not centimetres or
-metres. Physical scale can differ among cameras, image crops, and survey
-protocols. Record the relationship between image pixels and field scale
-outside the package when physical-area interpretation matters.
+Check points near each edge and a few points on features you can
+identify. If the whole pattern is shifted, stretched, or mirrored, the
+photo or the coordinate space is wrong.

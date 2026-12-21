@@ -1,7 +1,9 @@
 # Extract point-centered image patches
 
 Extracts square image patches centered on CPCe points and writes a
-manifest.
+manifest. The patch is centered on the 0-based pixel `(x_px, y_px)`; for
+an even `patch_size` that pixel sits just right of and below the
+geometric center.
 
 ## Usage
 
@@ -12,7 +14,8 @@ extract_point_patches(
   out_dir,
   patch_size = 224,
   class_col = "ml_class",
-  edge = c("skip", "pad")
+  edge = c("skip", "pad"),
+  class_lookup = NULL
 )
 ```
 
@@ -43,6 +46,11 @@ extract_point_patches(
   `"skip"` skips points too close to an edge; `"pad"` pads images with
   black pixels before cropping.
 
+- class_lookup:
+
+  Optional fixed class lookup; see
+  [`make_ml_points()`](https://el-cordero.github.io/pointcoral/reference/make_ml_points.md).
+
 ## Value
 
 A patch manifest tibble.
@@ -64,8 +72,8 @@ extract_point_patches(
 #> # A tibble: 3 × 10
 #>   patch_path       image_path image_id point_id  x_px  y_px label class_id split
 #>   <chr>            <chr>      <chr>       <int> <int> <int> <chr>    <int> <chr>
-#> 1 /tmp/RtmpLwJlKK… /home/run… HIW_158…        1    19    11 SPO          2 train
-#> 2 /tmp/RtmpLwJlKK… /home/run… HIW_158…        2     7   107 S            1 train
-#> 3 /tmp/RtmpLwJlKK… /home/run… HIW_158…        3    26   165 CALG         0 train
-#> # ℹ 1 more variable: patch_size <dbl>
+#> 1 /tmp/RtmptjmhRt… /home/run… HIW_158…        1    19    11 SPO          2 unsp…
+#> 2 /tmp/RtmptjmhRt… /home/run… HIW_158…        2     6   107 S            1 unsp…
+#> 3 /tmp/RtmptjmhRt… /home/run… HIW_158…        3    26   164 CALG         0 unsp…
+#> # ℹ 1 more variable: patch_size <int>
 ```

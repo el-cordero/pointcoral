@@ -6,7 +6,14 @@ segmentation annotations.
 ## Usage
 
 ``` r
-export_segformer_sparse(points, image_root, out_dir, radius = 3)
+export_segformer_sparse(
+  points,
+  image_root,
+  out_dir,
+  radius = 3,
+  class_col = "ml_class",
+  class_lookup = NULL
+)
 ```
 
 ## Arguments
@@ -27,6 +34,15 @@ export_segformer_sparse(points, image_root, out_dir, radius = 3)
 
   Point disk radius.
 
+- class_col:
+
+  Label column used for class IDs.
+
+- class_lookup:
+
+  Optional fixed class lookup; see
+  [`make_ml_points()`](https://el-cordero.github.io/pointcoral/reference/make_ml_points.md).
+
 ## Value
 
 A mask manifest tibble.
@@ -42,9 +58,10 @@ export_segformer_sparse(
   out_dir = file.path(tempdir(), "pointcoral-segformer-example"),
   radius = 2
 )
-#> # A tibble: 1 × 9
-#>   image_path         image_id mask_path image_width image_height n_points radius
-#>   <chr>              <chr>    <chr>           <int>        <int>    <int>  <dbl>
-#> 1 /home/runner/work… HIW_158… /tmp/Rtm…         900          566        3      2
-#> # ℹ 2 more variables: ignore_index <int>, background_index <int>
+#> # A tibble: 1 × 11
+#>   image_path                image_id mask_path image_width image_height n_points
+#>   <chr>                     <chr>    <chr>           <int>        <int>    <int>
+#> 1 /home/runner/work/_temp/… HIW_158… /tmp/Rtm…         900          566        3
+#> # ℹ 5 more variables: n_conflict_pixels <int>, radius <dbl>,
+#> #   ignore_index <int>, background_index <int>, split <chr>
 ```

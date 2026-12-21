@@ -22,6 +22,13 @@ read_cpce_export(path)
 
 A tidy point table when point-like columns are present.
 
+## Details
+
+Pixel columns found in the file (`x_px`, `y_px`, or synonyms such as
+CoralNet's `Column` and `Row`) are assumed to already use pointcoral's
+0-based convention; see
+[`convert_cpce_coords()`](https://el-cordero.github.io/pointcoral/reference/convert_cpce_coords.md).
+
 ## Examples
 
 ``` r
@@ -45,8 +52,8 @@ read_cpce_export(tmp)
 #> 10 NA         NA    NA       NA          HIW_158… HIW_158_W… NA               10
 #> # ℹ 90 more rows
 #> # ℹ 19 more variables: cpce_x <dbl>, cpce_y <dbl>, cpce_width <dbl>,
-#> #   cpce_height <dbl>, image_width <int>, image_height <int>, x_px <dbl>,
-#> #   y_px <dbl>, raw_code <chr>, raw_label <chr>, full_label <chr>,
+#> #   cpce_height <dbl>, image_width <int>, image_height <int>, x_px <int>,
+#> #   y_px <int>, raw_code <chr>, raw_label <chr>, full_label <chr>,
 #> #   clean_label <chr>, label_class <chr>, major_category <chr>, ml_class <chr>,
 #> #   class_id <int>, reviewer <chr>, notes <chr>, source_file <chr>
 ```

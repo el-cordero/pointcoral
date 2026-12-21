@@ -6,7 +6,14 @@ patch manifest.
 ## Usage
 
 ``` r
-export_yolo_classification(points, image_root, out_dir, patch_size = 224)
+export_yolo_classification(
+  points,
+  image_root,
+  out_dir,
+  patch_size = 224,
+  class_col = "ml_class",
+  class_lookup = NULL
+)
 ```
 
 ## Arguments
@@ -27,6 +34,15 @@ export_yolo_classification(points, image_root, out_dir, patch_size = 224)
 
   Patch size in pixels.
 
+- class_col:
+
+  Class column used for folder names.
+
+- class_lookup:
+
+  Optional fixed class lookup; see
+  [`make_ml_points()`](https://el-cordero.github.io/pointcoral/reference/make_ml_points.md).
+
 ## Value
 
 A patch manifest tibble.
@@ -45,11 +61,11 @@ export_yolo_classification(
 #> # A tibble: 6 × 10
 #>   patch_path       image_path image_id point_id  x_px  y_px label class_id split
 #>   <chr>            <chr>      <chr>       <int> <int> <int> <chr>    <int> <chr>
-#> 1 /tmp/RtmpLwJlKK… /home/run… HIW_158…       20   168   517 PEFL         1 train
-#> 2 /tmp/RtmpLwJlKK… /home/run… HIW_158…       21   262    35 SPO          3 train
-#> 3 /tmp/RtmpLwJlKK… /home/run… HIW_158…       22   260    89 CALG         0 train
-#> 4 /tmp/RtmpLwJlKK… /home/run… HIW_158…       23   215   151 PEYS         2 train
-#> 5 /tmp/RtmpLwJlKK… /home/run… HIW_158…       24   206   196 SPO          3 train
-#> 6 /tmp/RtmpLwJlKK… /home/run… HIW_158…       25   218   273 CALG         0 train
-#> # ℹ 1 more variable: patch_size <dbl>
+#> 1 /tmp/RtmptjmhRt… /home/run… HIW_158…       20   167   516 PEFL         1 unsp…
+#> 2 /tmp/RtmptjmhRt… /home/run… HIW_158…       21   261    35 SPO          3 unsp…
+#> 3 /tmp/RtmptjmhRt… /home/run… HIW_158…       22   259    89 CALG         0 unsp…
+#> 4 /tmp/RtmptjmhRt… /home/run… HIW_158…       23   214   150 PEYS         2 unsp…
+#> 5 /tmp/RtmptjmhRt… /home/run… HIW_158…       24   205   195 SPO          3 unsp…
+#> 6 /tmp/RtmptjmhRt… /home/run… HIW_158…       25   217   273 CALG         0 unsp…
+#> # ℹ 1 more variable: patch_size <int>
 ```

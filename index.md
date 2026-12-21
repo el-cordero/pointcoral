@@ -1,236 +1,97 @@
 # pointcoral
 
-![pointcoral hexagon logo with CPCe sampling points, branching coral,
-and turquoise reef shapes](reference/figures/logo.png)
+pointcoral reads Coral Point Count with Excel extensions (CPCe)
+annotations and turns them into tidy point tables, percent cover
+summaries, quality control overlays, and training data for image models.
+Everything runs in R on your own files.
 
-## From CPCe points to reviewable coral data products
+![Three panels of a mesophotic photoquadrat. Left, expert CPCe points
+colored by class. Middle, a dense benthic map predicted from those
+points. Right, the map over the
+photo.](reference/figures/points-to-dense-map.jpg)
 
-`pointcoral` imports local Coral Point Count with Excel extensions
-(CPCe) annotations, matches points to photoquadrat images, checks labels
-and coordinates, calculates point-count percent cover, creates visual
-quality-control overlays, and prepares local machine-learning datasets.
-
-[Get
-started](https://el-cordero.github.io/pointcoral/articles/pointcoral-workflow.html)
-[See
-examples](https://el-cordero.github.io/pointcoral/articles/examples.html)
-[Function reference](https://el-cordero.github.io/pointcoral/reference/)
-
-[Website](https://el-cordero.github.io/pointcoral/) ·
-[Articles](https://el-cordero.github.io/pointcoral/articles/) ·
-[Reference](https://el-cordero.github.io/pointcoral/reference/) ·
-[News](https://el-cordero.github.io/pointcoral/news/) ·
-[Citation](https://el-cordero.github.io/pointcoral/articles/citation.html)
-· [Source](https://github.com/el-cordero/pointcoral) ·
-[Issues](https://github.com/el-cordero/pointcoral/issues) ·
-[CRAN](https://CRAN.R-project.org/package=pointcoral)
-
-## Who it serves
-
-`pointcoral` is for coral-reef analysts, benthic ecologists, image
-annotators, data managers, and machine-learning practitioners who need
-to reuse CPCe point annotations without sending project data to a web
-platform. It runs locally and requires no CoralNet or MERMAID account,
-cloud API, or Python environment.
-
-- ### Import
-
-  Read tested text `.cpc` files, CPCe `_raw` workbook tabs, and
-  recognizable point tables.
-
-- ### Standardize
-
-  Preserve raw CPCe codes while optionally joining project-reviewed full
-  labels and ecological classes.
-
-- ### Review
-
-  Validate coordinates and labels, calculate summaries, and inspect
-  point placement on the source image.
-
-- ### Export
-
-  Write tidy tables, split-aware point labels, image patches, and sparse
-  weak-label masks.
+_(Expert CPCe points (left) were exported with pointcoral and used to train a dense benthic map (middle, right) in [Cordero and Sherman (2026)](https://doi.org/10.3390/jmse14232318).)
 
 ## Installation
-
-### Released installation
-
-Install the released package from CRAN:
 
 ``` r
 
 install.packages("pointcoral")
-```
 
-### Development installation
-
-Install the current development source from GitHub with `pak`:
-
-``` r
-
-install.packages("pak")
+# development version
+# install.packages("pak")
 pak::pak("el-cordero/pointcoral")
 ```
 
-## Five-minute workflow
+## Example
 
-The installed package includes two small CPCe files, two matching JPEG
-images, an example crosswalk, and a small CPCe output workbook. The
-crosswalk is an illustration, not a universal coral taxonomy or benthic
-ontology.
+The package ships with two CPCe files, their photos, and an example
+crosswalk.
 
 ``` r
 
 library(pointcoral)
 
-example_dir <- system.file("extdata", package = "pointcoral")
-points <- read_cpce_folder(
-  example_dir,
-  image_root = example_dir,
-  recursive = FALSE
+ex <- system.file("extdata", package = "pointcoral")
+
+points <- read_cpce_folder(ex, image_root = ex, recursive = FALSE) |>
+  add_image_metadata(pattern = "^(.*)-([0-9]+)$", fields = c("transect", "frame"))
+
+crosswalk <- read_label_crosswalk(file.path(ex, "pointcoral_example_crosswalk.csv"))
+points <- standardize_labels(points, crosswalk)
+
+summarize_sites(points, class_col = "major_category")[, c("site", "major_category", "percent")]
+#> # A tibble: 12 × 3
+#>    site             major_category               percent
+#>    <chr>            <chr>                          <dbl>
+#>  1 Hole in the Wall CORAL (C)                          5
+#>  2 Hole in the Wall CORALLINE ALGAE (CA)              18
+#>  3 Hole in the Wall MACROALGAE (MA)                   11
+#>  4 Hole in the Wall PEYSSONNELIACEAE                  16
+#>  5 Hole in the Wall SAND, PAVEMENT, RUBBLE (SPR)      23
+#>  6 Hole in the Wall SPONGES (S)                       27
+#>  7 Hoyo Terrace     CORAL (C)                          5
+#>  8 Hoyo Terrace     CORALLINE ALGAE (CA)              13
+#>  9 Hoyo Terrace     MACROALGAE (MA)                    7
+#> 10 Hoyo Terrace     PEYSSONNELIACEAE                   7
+#> 11 Hoyo Terrace     SAND, PAVEMENT, RUBBLE (SPR)      51
+#> 12 Hoyo Terrace     SPONGES (S)                       17
+```
+
+One call writes the full set of tables, overlays, labels, patches, and
+masks.
+
+``` r
+
+run_pointcoral(
+  cpce_dir = "cpce_files",
+  image_root = "photos",
+  out_dir = "pointcoral_output",
+  crosswalk_path = "crosswalk.csv",
+  metadata = "image_metadata.csv"
 )
-
-validation <- validate_points(points)
-validation
-#> # A tibble: 1 × 4
-#>   check severity     n details
-#>   <chr> <chr>    <int> <chr>
-#> 1 ok    info         0 No validation issues detected
 ```
 
-The raw labels inside the CPCe files are enough to calculate a cover
-summary:
+## Main functions
 
-``` r
+| Step | Functions |
+|:---|:---|
+| Import | [`read_cpce_file()`](https://el-cordero.github.io/pointcoral/reference/read_cpce_file.md), [`read_cpce_folder()`](https://el-cordero.github.io/pointcoral/reference/read_cpce_folder.md), [`read_cpce_output_raw_tabs()`](https://el-cordero.github.io/pointcoral/reference/read_cpce_output_raw_tabs.md) |
+| Organize | [`add_image_metadata()`](https://el-cordero.github.io/pointcoral/reference/add_image_metadata.md), [`read_label_crosswalk()`](https://el-cordero.github.io/pointcoral/reference/read_label_crosswalk.md), [`standardize_labels()`](https://el-cordero.github.io/pointcoral/reference/standardize_labels.md) |
+| Check | [`validate_points()`](https://el-cordero.github.io/pointcoral/reference/validate_points.md), [`check_crosswalk()`](https://el-cordero.github.io/pointcoral/reference/check_crosswalk.md), [`write_qc_overlays()`](https://el-cordero.github.io/pointcoral/reference/write_qc_overlays.md) |
+| Summarize | [`summarize_images()`](https://el-cordero.github.io/pointcoral/reference/summarize_images.md), [`summarize_transects()`](https://el-cordero.github.io/pointcoral/reference/summarize_transects.md), [`summarize_sites()`](https://el-cordero.github.io/pointcoral/reference/summarize_sites.md) |
+| Export | [`make_ml_points()`](https://el-cordero.github.io/pointcoral/reference/make_ml_points.md), [`split_ml_points()`](https://el-cordero.github.io/pointcoral/reference/split_ml_points.md), [`extract_point_patches()`](https://el-cordero.github.io/pointcoral/reference/extract_point_patches.md), [`make_sparse_masks()`](https://el-cordero.github.io/pointcoral/reference/make_sparse_masks.md), [`export_coralnet_points()`](https://el-cordero.github.io/pointcoral/reference/export_coralnet_points.md) |
 
-raw_cover <- summarize_images(points, class_col = "raw_label")
-head(raw_cover, 6)
-#> # A tibble: 6 × 7
-#>   site             transect      image_id      raw_label     n n_points percent
-#>   <chr>            <chr>         <chr>         <chr>     <int>    <int>   <dbl>
-#> 1 Hole in the Wall HIW_158_W_U-1 HIW_158_W_U-1 AA            4      100       4
-#> 2 Hole in the Wall HIW_158_W_U-1 HIW_158_W_U-1 CALG         18      100      18
-#> 3 Hole in the Wall HIW_158_W_U-1 HIW_158_W_U-1 LOBO          8      100       8
-#> 4 Hole in the Wall HIW_158_W_U-1 HIW_158_W_U-1 P             2      100       2
-#> 5 Hole in the Wall HIW_158_W_U-1 HIW_158_W_U-1 PEFL          7      100       7
-#> 6 Hole in the Wall HIW_158_W_U-1 HIW_158_W_U-1 PEYS          9      100       9
-```
+## Citation
 
-Apply a reviewed crosswalk only when standardized labels are needed:
+Please cite the package and, if relevant, the article. Run
+`citation("pointcoral")` for both entries.
 
-``` r
+Cordero, E. (2026). *pointcoral: Local Point-Count Processing for Coral
+Photoquadrats*. R package.
+<https://doi.org/10.32614/CRAN.package.pointcoral>
 
-crosswalk <- read_label_crosswalk(file.path(
-  example_dir, "pointcoral_example_crosswalk.csv"
-))
-check_crosswalk(points, crosswalk) |>
-  dplyr::count(issue_type)
-#> # A tibble: 1 × 2
-#>   issue_type           n
-#>   <chr>            <int>
-#> 1 unused_in_points   101
-
-points_clean <- standardize_labels(points, crosswalk)
-major_cover <- summarize_images(points_clean, class_col = "major_category")
-head(major_cover, 6)
-#> # A tibble: 6 × 7
-#>   site             transect      image_id  major_category     n n_points percent
-#>   <chr>            <chr>         <chr>     <chr>          <int>    <int>   <dbl>
-#> 1 Hole in the Wall HIW_158_W_U-1 HIW_158_… CORAL (C)          5      100       5
-#> 2 Hole in the Wall HIW_158_W_U-1 HIW_158_… CORALLINE ALG…    18      100      18
-#> 3 Hole in the Wall HIW_158_W_U-1 HIW_158_… MACROALGAE (M…    11      100      11
-#> 4 Hole in the Wall HIW_158_W_U-1 HIW_158_… PEYSSONNELIAC…    16      100      16
-#> 5 Hole in the Wall HIW_158_W_U-1 HIW_158_… SAND, PAVEMEN…    23      100      23
-#> 6 Hole in the Wall HIW_158_W_U-1 HIW_158_… SPONGES (S)       27      100      27
-```
-
-![Horizontal bar chart of mean point-count cover across two bundled
-photoquadrats, with sand pavement and rubble highest, followed by
-sponges, coralline algae, Peyssonneliaceae, macroalgae, and
-coral.](reference/figures/sample-cover-summary.png)
-
-Package-generated example from 200 bundled CPCe points. It demonstrates
-the workflow; it is not a population estimate for a reef or monitoring
-program.
-
-## Core outputs
-
-- tidy point tables that retain original CPCe codes and coordinates;
-- image-, transect-, site-, or custom-group point-count summaries;
-- crosswalk and point-table validation reports;
-- annotated source images for coordinate and label review;
-- train/validation/test labels split by image, transect, or site;
-- point-centered classification patches; and
-- sparse masks whose unlabeled pixels remain an ignore value.
-
-![Reef photoquadrat with many small CPCe point circles and short label
-codes overlaid for visual coordinate and label
-review.](reference/figures/sample-qc-overlay.jpg)
-
-Inspect overlays before trusting summaries or ML exports, especially
-when old CPCe paths or a different coordinate geometry are involved.
-
-## Assumptions and interpretation boundaries
-
-**Point-count output is design dependent.** Percent cover is the
-percentage of retained points assigned to a label within the requested
-grouping. Its ecological interpretation depends on point placement,
-annotation quality, image selection, sampling design, and any
-aggregation across images, transects, sites, or dates.
-
-- [`read_cpce_file()`](https://el-cordero.github.io/pointcoral/reference/read_cpce_file.md)
-  is tested against the bundled text `.cpc` structure; other CPCe
-  variants require project-level verification.
-- Image matching uses file basenames. Duplicate basenames are ambiguous
-  and should be resolved before analysis.
-- CPCe coordinates are proportionally scaled to image pixel dimensions.
-  Both axes use pixel units; inspect QC overlays whenever source
-  geometry differs.
-- Raw labels are always preserved. The bundled crosswalk must be checked
-  against the project’s CPCe codefile before final ecological
-  interpretation.
-- Split by image, transect, or site as appropriate to prevent related
-  points from leaking across model evaluation subsets.
-- Sparse masks label only small disks around annotated points. They are
-  weak supervision, not dense human-verified segmentation truth.
-- The package prepares data products; it does not establish taxonomic
-  correctness, sampling representativeness, model accuracy, or
-  ecological causation.
-
-See [interpretation and
-limitations](https://el-cordero.github.io/pointcoral/articles/interpretation-limitations.html)
-for the full guidance.
-
-## CPCe method reference
-
-Kohler, K. E. and Gill, S. M. (2006). Coral Point Count with Excel
-extensions (CPCe): A Visual Basic program for the determination of coral
-and substrate coverage using random point count methodology. *Computers
-& Geosciences*, 32(9), 1259–1269.
-[doi:10.1016/j.cageo.2005.11.009](https://doi.org/10.1016/j.cageo.2005.11.009).
-
-Run `citation("pointcoral")` for the package citation.
-
-## Documentation, support, and participation
-
-- [Get
-  started](https://el-cordero.github.io/pointcoral/articles/pointcoral-workflow.html)
-- [Worked
-  examples](https://el-cordero.github.io/pointcoral/articles/examples.html)
-- [Function
-  reference](https://el-cordero.github.io/pointcoral/reference/)
-- [Issue tracker](https://github.com/el-cordero/pointcoral/issues)
-- [Contributing
-  guide](https://github.com/el-cordero/pointcoral/blob/main/CONTRIBUTING.md)
-- [Code of
-  Conduct](https://github.com/el-cordero/pointcoral/blob/main/CODE_OF_CONDUCT.md)
-- [Support
-  guide](https://github.com/el-cordero/pointcoral/blob/main/SUPPORT.md)
-- [Security
-  policy](https://github.com/el-cordero/pointcoral/blob/main/SECURITY.md)
-
-Do not post confidential images, exact sensitive-site locations, private
-project identifiers, credentials, or restricted ecological data in
-public issues.
+Cordero, E., and Sherman, C. E. (2026). Dense Benthic Maps of Mesophotic
+Coral Ecosystems from Legacy Point Counts Using DINO Vision Transformer
+Features. *Journal of Marine Science and Engineering*, 14(23), 2318.
+<https://doi.org/10.3390/jmse14232318>

@@ -29,5 +29,10 @@ Useful links:
 
 ## Author
 
-**Maintainer**: Elvin Cordero <elvin.cordero@seamountgeo.com>
+**Maintainer**: Elvin Cordero <cordero.elvin@gmail.com>
 ([ORCID](https://orcid.org/0009-0003-8025-283X))
+
+Authors:
+
+- Elvin Cordero <cordero.elvin@gmail.com>
+  ([ORCID](https://orcid.org/0009-0003-8025-283X))

@@ -39,7 +39,7 @@ xwalk <- system.file(
 )
 pts <- read_cpce_file(cpc)
 check_crosswalk(pts, read_label_crosswalk(xwalk))
-#> # A tibble: 106 × 12
+#> # A tibble: 109 × 12
 #>    issue_type     severity raw_code raw_label full_label clean_label label_class
 #>    <chr>          <chr>    <chr>    <chr>     <chr>      <chr>       <chr>      
 #>  1 unused_in_poi… info     AC       NA        NA         NA          NA         
@@ -52,7 +52,7 @@ check_crosswalk(pts, read_label_crosswalk(xwalk))
 #>  8 unused_in_poi… info     AU       NA        NA         NA          NA         
 #>  9 unused_in_poi… info     AL       NA        NA         NA          NA         
 #> 10 unused_in_poi… info     CB       NA        NA         NA          NA         
-#> # ℹ 96 more rows
+#> # ℹ 99 more rows
 #> # ℹ 5 more variables: major_category <chr>, ml_class <chr>, class_id <int>,
 #> #   n <int>, details <chr>
 ```
