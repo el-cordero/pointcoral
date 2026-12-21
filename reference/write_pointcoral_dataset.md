@@ -121,46 +121,46 @@ write_pointcoral_dataset(
 #> ℹ "AA", "PEFL", "SS", and "TURF"
 #> $paths
 #> $paths$points_raw
-#> [1] "/tmp/RtmptjmhRt/pointcoral-dataset-example/tables/points_raw.csv"
+#> [1] "/tmp/RtmpwPwK9N/pointcoral-dataset-example/tables/points_raw.csv"
 #> 
 #> $paths$points_clean
-#> [1] "/tmp/RtmptjmhRt/pointcoral-dataset-example/tables/points_clean.csv"
+#> [1] "/tmp/RtmpwPwK9N/pointcoral-dataset-example/tables/points_clean.csv"
 #> 
 #> $paths$validation_report
-#> [1] "/tmp/RtmptjmhRt/pointcoral-dataset-example/tables/validation_report.csv"
+#> [1] "/tmp/RtmpwPwK9N/pointcoral-dataset-example/tables/validation_report.csv"
 #> 
 #> $paths$crosswalk_check
-#> [1] "/tmp/RtmptjmhRt/pointcoral-dataset-example/tables/crosswalk_check.csv"
+#> [1] "/tmp/RtmpwPwK9N/pointcoral-dataset-example/tables/crosswalk_check.csv"
 #> 
 #> $paths$label_summary
-#> [1] "/tmp/RtmptjmhRt/pointcoral-dataset-example/qc/label_summary.csv"
+#> [1] "/tmp/RtmpwPwK9N/pointcoral-dataset-example/qc/label_summary.csv"
 #> 
 #> $paths$image_summary
-#> [1] "/tmp/RtmptjmhRt/pointcoral-dataset-example/tables/image_summary.csv"
+#> [1] "/tmp/RtmpwPwK9N/pointcoral-dataset-example/tables/image_summary.csv"
 #> 
 #> $paths$site_summary
-#> [1] "/tmp/RtmptjmhRt/pointcoral-dataset-example/tables/site_summary.csv"
+#> [1] "/tmp/RtmpwPwK9N/pointcoral-dataset-example/tables/site_summary.csv"
 #> 
 #> $paths$class_lookup
-#> [1] "/tmp/RtmptjmhRt/pointcoral-dataset-example/tables/class_lookup.csv"
+#> [1] "/tmp/RtmpwPwK9N/pointcoral-dataset-example/tables/class_lookup.csv"
 #> 
 #> $paths$labels
-#> [1] "/tmp/RtmptjmhRt/pointcoral-dataset-example/ml/labels.csv"
+#> [1] "/tmp/RtmpwPwK9N/pointcoral-dataset-example/ml/labels.csv"
 #> 
 #> $paths$class_lookup
-#> [1] "/tmp/RtmptjmhRt/pointcoral-dataset-example/ml/class_lookup.csv"
+#> [1] "/tmp/RtmpwPwK9N/pointcoral-dataset-example/ml/class_lookup.csv"
 #> 
 #> $paths$labels_train
-#> [1] "/tmp/RtmptjmhRt/pointcoral-dataset-example/ml/labels_train.csv"
+#> [1] "/tmp/RtmpwPwK9N/pointcoral-dataset-example/ml/labels_train.csv"
 #> 
 #> $paths$labels_val
-#> [1] "/tmp/RtmptjmhRt/pointcoral-dataset-example/ml/labels_val.csv"
+#> [1] "/tmp/RtmpwPwK9N/pointcoral-dataset-example/ml/labels_val.csv"
 #> 
 #> $paths$labels_test
-#> [1] "/tmp/RtmptjmhRt/pointcoral-dataset-example/ml/labels_test.csv"
+#> [1] "/tmp/RtmpwPwK9N/pointcoral-dataset-example/ml/labels_test.csv"
 #> 
 #> $paths$split_check
-#> [1] "/tmp/RtmptjmhRt/pointcoral-dataset-example/ml/split_check.csv"
+#> [1] "/tmp/RtmpwPwK9N/pointcoral-dataset-example/ml/split_check.csv"
 #> 
 #> 
 #> $points_raw

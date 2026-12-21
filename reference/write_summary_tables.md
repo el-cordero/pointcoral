@@ -51,12 +51,12 @@ pts <- read_cpce_file(cpc)
 out_dir <- file.path(tempdir(), "pointcoral-summary-example")
 write_summary_tables(pts, out_dir, class_cols = "raw_label")
 #> $image_summary
-#> [1] "/tmp/RtmptjmhRt/pointcoral-summary-example/image_summary.csv"
+#> [1] "/tmp/RtmpwPwK9N/pointcoral-summary-example/image_summary.csv"
 #> 
 #> $site_summary
-#> [1] "/tmp/RtmptjmhRt/pointcoral-summary-example/site_summary.csv"
+#> [1] "/tmp/RtmpwPwK9N/pointcoral-summary-example/site_summary.csv"
 #> 
 #> $class_lookup
-#> [1] "/tmp/RtmptjmhRt/pointcoral-summary-example/class_lookup.csv"
+#> [1] "/tmp/RtmpwPwK9N/pointcoral-summary-example/class_lookup.csv"
 #> 
 ```
