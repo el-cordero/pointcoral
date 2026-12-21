@@ -1,8 +1,8 @@
 Package: pointcoral
 Title: Local Point-Count Processing for Coral Photoquadrats
-Version: 0.1.0
+Version: 0.2.0
 Authors@R:
-    person("Elvin", "Cordero", email = "elvin.cordero@seamountgeo.com",
+    person("Elvin", "Cordero", email = "cordero.elvin@gmail.com",
            role = c("aut", "cre"),
            comment = c(ORCID = "0009-0003-8025-283X"))
 Description: Imports Coral Point Count with Excel extensions (CPCe)
@@ -15,6 +15,8 @@ Description: Imports Coral Point Count with Excel extensions (CPCe)
     and Gill (2006) "Coral Point Count with Excel extensions (CPCe): A Visual
     Basic program for the determination of coral and substrate coverage using
     random point count methodology" <doi:10.1016/j.cageo.2005.11.009>.
+    An application to dense benthic mapping of mesophotic coral ecosystems
+    is described by Cordero and Sherman (2026) <doi:10.3390/jmse14232318>.
 License: MIT + file LICENSE
 URL: https://el-cordero.github.io/pointcoral/,
     https://github.com/el-cordero/pointcoral
@@ -22,13 +24,14 @@ BugReports: https://github.com/el-cordero/pointcoral/issues
 Encoding: UTF-8
 Language: en-US
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.3
 Depends:
     R (>= 4.1)
 Imports:
     cli,
     dplyr,
     fs,
+    graphics,
+    grDevices,
     janitor,
     magick,
     png,
@@ -36,19 +39,17 @@ Imports:
     readr,
     readxl,
     rlang,
+    stats,
     stringr,
-    tibble
+    tibble,
+    tools,
+    utils
 Suggests:
-    devtools,
-    glue,
     knitr,
     rmarkdown,
-    roxygen2,
-    styler,
-    testthat (>= 3.0.0),
-    tidyr,
-    writexl
+    testthat (>= 3.0.0)
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 Config/Needs/website: pkgdown
 Config/Needs/coverage: covr
+Config/roxygen2/version: 8.1.0

@@ -165,6 +165,8 @@ crosswalk$clean_label <- crosswalk$full_label
 crosswalk$ml_class <- crosswalk$major_category
 crosswalk$class_id <- unname(class_ids[crosswalk$major_category])
 crosswalk$include_in_analysis <- TRUE
+# CPCe excludes tape, wand, and shadow from cover denominators.
+crosswalk$include_in_analysis[crosswalk$major_category == "TAPE, WAND, SHADOW (TWS)"] <- FALSE
 crosswalk$include_in_ml <- TRUE
 crosswalk$color_hex <- unname(class_colors[crosswalk$major_category])
 crosswalk$notes <- paste(

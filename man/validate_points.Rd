@@ -14,8 +14,10 @@ A validation report tibble.
 }
 \description{
 Checks required fields, missing coordinates, duplicated point IDs within
-images, coordinates outside image bounds, missing image files, and missing
-image dimensions.
+images, coordinates outside image bounds (using pointcoral's 0-based pixel
+convention), points outside the CPCe annotation border, mismatched CPCe and
+image aspect ratios, missing image files and dimensions, and missing site or
+transect information.
 }
 \examples{
 cpc <- system.file("extdata", "HIW_158_W_U-1.cpc", package = "pointcoral")

@@ -4,7 +4,14 @@
 \alias{export_yolo_classification}
 \title{Export YOLO-style classification patches}
 \usage{
-export_yolo_classification(points, image_root, out_dir, patch_size = 224)
+export_yolo_classification(
+  points,
+  image_root,
+  out_dir,
+  patch_size = 224,
+  class_col = "ml_class",
+  class_lookup = NULL
+)
 }
 \arguments{
 \item{points}{A tidy point table.}
@@ -14,6 +21,10 @@ export_yolo_classification(points, image_root, out_dir, patch_size = 224)
 \item{out_dir}{Output directory.}
 
 \item{patch_size}{Patch size in pixels.}
+
+\item{class_col}{Class column used for folder names.}
+
+\item{class_lookup}{Optional fixed class lookup; see \code{\link[=make_ml_points]{make_ml_points()}}.}
 }
 \value{
 A patch manifest tibble.

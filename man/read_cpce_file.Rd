@@ -4,20 +4,51 @@
 \alias{read_cpce_file}
 \title{Read one CPCe \code{.cpc} file}
 \usage{
-read_cpce_file(path)
+read_cpce_file(path, scale_by = c("header", "roi"))
 }
 \arguments{
 \item{path}{Path to a \code{.cpc} file.}
+
+\item{scale_by}{\code{"header"} (default) scales by the CPCe header width and
+height; \code{"roi"} scales by the maximum ROI vertex.}
 }
 \value{
-A tidy point table.
+A tidy point table. \code{inside_roi} flags points inside the annotation
+border.
 }
 \description{
-Reads the tested text \code{.cpc} format used by the bundled examples: header row,
-four ROI vertices, point count, point coordinate rows, and point label rows.
-If an image with the same basename is present next to the \code{.cpc} file, image
-dimensions are read and \code{x_px}/\code{y_px} are calculated.
+Reads the text \code{.cpc} format written by CPCe: a header row (code file,
+image path, coordinate-space width and height, and two further values), four
+annotation-area (ROI) vertices, the point count, point coordinate rows, and
+point label rows. If an image with the same basename is present next to the
+\code{.cpc} file, image dimensions are read and \code{x_px}/\code{y_px} are calculated.
 }
+\section{Coordinate space}{
+
+CPCe stores point positions in its own units (15 units per pixel of the
+image that was annotated). The header width and height describe the whole
+image in those units, so they are the correct reference for scaling to the
+matched image, even if that image has since been resized. The ROI vertices
+only describe the annotation border, which can be smaller than the image.
+\code{scale_by = "roi"} reproduces the pointcoral 0.1.0 behaviour and should only
+be used to replicate old outputs.
+}
+
+\section{Labels}{
+
+Label rows are matched to coordinate rows by position, as CPCe writes them,
+so a non-numeric point name in the label row cannot break the join. The
+point name written by CPCe is kept in \code{cpce_point_label}.
+}
+
+\section{Sampling structure}{
+
+\code{.cpc} files do not record transects. \code{transect} is left missing (it was set
+to the image ID in pointcoral 0.1.0) and \code{site} and \code{depth_m} are filled only
+when the stored image path contains a folder such as \verb{.../<site>/48 meters/}.
+Use \code{\link[=add_image_metadata]{add_image_metadata()}} to supply the real structure.
+}
+
 \examples{
 cpc <- system.file("extdata", "HIW_158_W_U-1.cpc", package = "pointcoral")
 pts <- read_cpce_file(cpc)

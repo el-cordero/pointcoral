@@ -1,18 +1,40 @@
 cff-version: 1.2.0
-message: "If you use pointcoral, please cite the package and the CPCe method when applicable."
+message: "Please cite the package and the article listed under references. If you used CPCe to annotate the images, also cite Kohler and Gill (2006)."
 title: "pointcoral: Local Point-Count Processing for Coral Photoquadrats"
 type: software
 authors:
   - family-names: Cordero
     given-names: Elvin
     orcid: "https://orcid.org/0009-0003-8025-283X"
-version: 0.1.0
-date-released: 2026-06-19
+version: 0.2.0
+date-released: 2026-12-20
 doi: "10.32614/CRAN.package.pointcoral"
 license: MIT
 repository-code: "https://github.com/el-cordero/pointcoral"
 url: "https://el-cordero.github.io/pointcoral/"
+keywords:
+  - CPCe
+  - coral reef
+  - mesophotic coral ecosystems
+  - point count
+  - photoquadrat
+  - machine learning
 references:
+  - type: article
+    authors:
+      - family-names: Cordero
+        given-names: Elvin
+        orcid: "https://orcid.org/0009-0003-8025-283X"
+      - family-names: Sherman
+        given-names: Clark E.
+    title: "Dense Benthic Maps of Mesophotic Coral Ecosystems from Legacy Point Counts Using DINO Vision Transformer Features"
+    journal: "Journal of Marine Science and Engineering"
+    year: 2026
+    volume: 14
+    issue: 23
+    start: 2318
+    doi: "10.3390/jmse14232318"
+    url: "https://www.mdpi.com/2077-1312/14/23/2318"
   - type: article
     authors:
       - family-names: Kohler

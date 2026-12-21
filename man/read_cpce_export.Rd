@@ -19,6 +19,11 @@ pointcoral tidy point schema. Project-specific ecological "Data Summary"
 workbooks are not fully translated yet because representative workbook
 fixtures are not bundled with the package.
 }
+\details{
+Pixel columns found in the file (\code{x_px}, \code{y_px}, or synonyms such as
+CoralNet's \code{Column} and \code{Row}) are assumed to already use pointcoral's
+0-based convention; see \code{\link[=convert_cpce_coords]{convert_cpce_coords()}}.
+}
 \examples{
 cpc <- system.file("extdata", "HIW_158_W_U-1.cpc", package = "pointcoral")
 pts <- read_cpce_file(cpc)

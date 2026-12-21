@@ -4,7 +4,14 @@
 \alias{export_segformer_sparse}
 \title{Export SegFormer-style sparse masks}
 \usage{
-export_segformer_sparse(points, image_root, out_dir, radius = 3)
+export_segformer_sparse(
+  points,
+  image_root,
+  out_dir,
+  radius = 3,
+  class_col = "ml_class",
+  class_lookup = NULL
+)
 }
 \arguments{
 \item{points}{A tidy point table.}
@@ -14,6 +21,10 @@ export_segformer_sparse(points, image_root, out_dir, radius = 3)
 \item{out_dir}{Output directory.}
 
 \item{radius}{Point disk radius.}
+
+\item{class_col}{Label column used for class IDs.}
+
+\item{class_lookup}{Optional fixed class lookup; see \code{\link[=make_ml_points]{make_ml_points()}}.}
 }
 \value{
 A mask manifest tibble.

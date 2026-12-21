@@ -56,17 +56,21 @@ plot_points_on_image <- function(image_path,
   graphics::plot.window(
     xlim = c(0, info$width[1]),
     ylim = c(info$height[1], 0),
-    asp = 1
+    xaxs = "i",
+    yaxs = "i"
   )
   graphics::rasterImage(grDevices::as.raster(img), 0, info$height[1], info$width[1], 0)
 
   ok <- !is.na(points$x_px) & !is.na(points$y_px)
   points <- points[ok, , drop = FALSE]
+  # x_px/y_px are 0-based pixel indices; draw at the pixel centre.
+  cx <- points$x_px + 0.5
+  cy <- points$y_px + 0.5
 
   if (nrow(points) > 0L) {
     graphics::symbols(
-      x = points$x_px,
-      y = points$y_px,
+      x = cx,
+      y = cy,
       circles = rep(point_size * 1.8, nrow(points)),
       inches = FALSE,
       add = TRUE,
@@ -75,8 +79,8 @@ plot_points_on_image <- function(image_path,
       lwd = 3
     )
     graphics::symbols(
-      x = points$x_px,
-      y = points$y_px,
+      x = cx,
+      y = cy,
       circles = rep(point_size, nrow(points)),
       inches = FALSE,
       add = TRUE,
@@ -88,24 +92,14 @@ plot_points_on_image <- function(image_path,
     point_labels <- if ("point_id" %in% names(points)) points$point_id else seq_len(nrow(points))
     labels <- paste0(point_labels, ":", points[[label_col]])
     label_cex <- max(0.75, min(2.2, point_size / 7))
-    graphics::text(
-      points$x_px + point_size + 3,
-      points$y_px - point_size - 3,
-      labels = labels,
-      col = "black",
-      cex = label_cex,
-      font = 2,
-      pos = 4
-    )
-    graphics::text(
-      points$x_px + point_size + 3,
-      points$y_px - point_size - 3,
-      labels = labels,
-      col = "yellow",
-      cex = label_cex * 0.96,
-      font = 2,
-      pos = 4
-    )
+    # Labels sit to the right of a point, or to the left near the right edge.
+    label_width <- graphics::strwidth(labels, cex = label_cex, font = 2)
+    left <- cx + point_size + 3 + label_width > info$width[1]
+    lx <- ifelse(left, cx - point_size - 3, cx + point_size + 3)
+    ly <- pmax(cy - point_size - 3, abs(graphics::strheight("X", cex = label_cex)))
+    pos <- ifelse(left, 2, 4)
+    graphics::text(lx, ly, labels = labels, col = "black", cex = label_cex, font = 2, pos = pos)
+    graphics::text(lx, ly, labels = labels, col = "yellow", cex = label_cex * 0.96, font = 2, pos = pos)
   }
 
   graphics::par(oldpar)

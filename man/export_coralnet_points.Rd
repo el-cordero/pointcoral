@@ -2,20 +2,27 @@
 % Please edit documentation in R/ml.R
 \name{export_coralnet_points}
 \alias{export_coralnet_points}
-\title{Export point labels in a simple CoralNet-style CSV}
+\title{Export point labels in CoralNet's annotation CSV format}
 \usage{
-export_coralnet_points(points, out_dir)
+export_coralnet_points(points, out_dir, class_col = "raw_code")
 }
 \arguments{
 \item{points}{A tidy point table.}
 
 \item{out_dir}{Output directory.}
+
+\item{class_col}{Label column written to \code{Label}. Defaults to the raw CPCe
+code.}
 }
 \value{
 Path to the written CSV.
 }
 \description{
-This helper writes local point labels only. It does not connect to CoralNet.
+Writes a CSV with CoralNet's annotation-upload columns \code{Name}, \code{Row},
+\code{Column}, and \code{Label}. Rows and columns are 0-based pixel positions in the
+image, matching CoralNet. This helper only writes a local file; it does not
+connect to CoralNet. Every label must exist (as a short code) in the
+CoralNet source's labelset, so \code{class_col} usually should be \code{"raw_code"}.
 }
 \examples{
 cpc <- system.file("extdata", "HIW_158_W_U-1.cpc", package = "pointcoral")

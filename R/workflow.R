@@ -1,11 +1,17 @@
 #' Write a complete pointcoral dataset from imported points
 #'
-#' Runs the common local workflow: validation, ecological summaries,
-#' train/validation/test splits, ML label CSVs, optional point patches, optional
-#' sparse masks, and optional QC overlays. If `crosswalk` is `NULL`, the
-#' workflow uses the raw CPCe labels already stored in the point table. A
-#' crosswalk is an optional standardization layer for full labels, ecological
-#' major classes, and custom ML classes.
+#' Runs the common local workflow: optional metadata, crosswalk
+#' standardization, validation, ecological summaries, train/validation/test
+#' splits, ML label CSVs, optional point patches, optional sparse masks, and
+#' optional QC overlays. If `crosswalk` is `NULL`, the workflow uses the raw
+#' CPCe labels already stored in the point table. A crosswalk is an optional
+#' standardization layer for full labels, ecological major classes, and custom
+#' ML classes.
+#'
+#' The output folder is marked with a `.pointcoral_output` file so that
+#' [read_cpce_folder()] never re-imports it, even when it sits inside the CPCe
+#' folder. Class IDs are fixed once, before splitting, and the same lookup is
+#' used for labels, patches, and masks; it is written to `ml/class_lookup.csv`.
 #'
 #' @param points Imported point data.
 #' @param image_root Image root for matching images.
@@ -14,6 +20,16 @@
 #' @param patch_size Patch size for point-centered patches.
 #' @param make_patches,make_masks,make_qc Whether to write optional outputs.
 #' @param class_col Class column to use for ML labels.
+#' @param metadata Optional metadata table or path passed to
+#'   [add_image_metadata()].
+#' @param split_by Split level passed to [split_ml_points()]. The default,
+#'   `NULL`, uses `"transect"` when transects are recorded and otherwise
+#'   `"image"` with a warning about leakage between overlapping images.
+#' @param train,val,test,seed Split proportions and seed.
+#' @param class_lookup Optional fixed class lookup (data frame or CSV path with
+#'   `label` and `class_id`).
+#' @param exclude_classes Optional class labels to drop from percent-cover
+#'   denominators; see [summarize_points()].
 #'
 #' @return A list containing paths, tibbles, and manifests.
 #' @export
@@ -28,7 +44,9 @@
 #'   make_patches = FALSE,
 #'   make_masks = FALSE,
 #'   make_qc = FALSE,
-#'   class_col = "raw_label"
+#'   class_col = "raw_label",
+#'   split_by = "image",
+#'   train = 0.5, val = 0, test = 0.5
 #' )
 write_pointcoral_dataset <- function(points,
                                      image_root,
@@ -38,8 +56,19 @@ write_pointcoral_dataset <- function(points,
                                      make_patches = TRUE,
                                      make_masks = FALSE,
                                      make_qc = TRUE,
-                                     class_col = "ml_class") {
+                                     class_col = "ml_class",
+                                     metadata = NULL,
+                                     split_by = NULL,
+                                     train = 0.7,
+                                     val = 0.15,
+                                     test = 0.15,
+                                     seed = 1,
+                                     class_lookup = NULL,
+                                     exclude_classes = NULL) {
   points_raw <- tibble::as_tibble(points)
+  if (!is.null(metadata)) {
+    points_raw <- add_image_metadata(points_raw, metadata = metadata)
+  }
 
   tables_dir <- file.path(out_dir, "tables")
   ml_dir <- file.path(out_dir, "ml")
@@ -47,6 +76,7 @@ write_pointcoral_dataset <- function(points,
   masks_dir <- file.path(out_dir, "sparse_masks")
   qc_dir <- file.path(out_dir, "qc")
 
+  pc_mark_output_dir(out_dir)
   for (dir in c(tables_dir, ml_dir, patches_dir, masks_dir, qc_dir)) {
     dir.create(dir, recursive = TRUE, showWarnings = FALSE)
   }
@@ -74,7 +104,14 @@ write_pointcoral_dataset <- function(points,
     arg = "class_col",
     inform = TRUE
   )
-  points_clean <- pc_add_class_ids(points_clean, class_col = effective_class_col)
+
+  # Fix class IDs once, on all points, so every export shares one mapping.
+  lookup <- if (!is.null(class_lookup)) {
+    pc_read_class_lookup(class_lookup)
+  } else {
+    make_class_lookup(points_clean, class_col = effective_class_col, id_col = "class_id")
+  }
+  points_clean <- pc_add_class_ids(points_clean, class_col = effective_class_col, class_lookup = lookup)
 
   points_clean_path <- file.path(tables_dir, "points_clean.csv")
   readr::write_csv(points_clean, points_clean_path)
@@ -89,12 +126,38 @@ write_pointcoral_dataset <- function(points,
   summary_paths <- write_summary_tables(
     points_clean,
     out_dir = tables_dir,
-    class_cols = c("major_category", "clean_label", effective_class_col)
+    class_cols = c("major_category", "clean_label", effective_class_col),
+    exclude = exclude_classes
   )
 
-  split_points <- split_ml_points(points_clean, split_by = "image", seed = 1)
-  ml_points <- make_ml_points(split_points, image_root = image_root, class_col = effective_class_col)
-  ml_paths <- write_ml_points_csv(ml_points, ml_dir)
+  if (is.null(split_by)) {
+    split_by <- if (pc_col_has_values(points_clean, "transect")) "transect" else "image"
+    if (identical(split_by, "image")) {
+      cli::cli_warn(c(
+        "No transects recorded, so splits are made by image.",
+        "i" = "Overlapping photoquadrats from one transect can then appear in both training and test data.",
+        "i" = "Add transects with {.arg metadata} or {.fn add_image_metadata} for transect-level splits."
+      ))
+    }
+  }
+
+  split_points <- split_ml_points(
+    points_clean,
+    split_by = split_by,
+    train = train,
+    val = val,
+    test = test,
+    seed = seed,
+    class_col = effective_class_col
+  )
+  split_check <- attr(split_points, "split_check")
+  ml_points <- make_ml_points(split_points, image_root = image_root, class_col = effective_class_col, class_lookup = lookup)
+  ml_paths <- write_ml_points_csv(ml_points, ml_dir, class_lookup = lookup)
+  if (!is.null(split_check)) {
+    split_check_path <- file.path(ml_dir, "split_check.csv")
+    readr::write_csv(split_check, split_check_path)
+    ml_paths$split_check <- split_check_path
+  }
 
   patch_manifest <- tibble::tibble()
   if (isTRUE(make_patches)) {
@@ -104,7 +167,8 @@ write_pointcoral_dataset <- function(points,
       out_dir = patches_dir,
       patch_size = patch_size,
       class_col = effective_class_col,
-      edge = "skip"
+      edge = "skip",
+      class_lookup = lookup
     )
   }
 
@@ -114,7 +178,8 @@ write_pointcoral_dataset <- function(points,
       split_points,
       image_root = image_root,
       out_dir = masks_dir,
-      class_col = effective_class_col
+      class_col = effective_class_col,
+      class_lookup = lookup
     )
   }
 
@@ -149,6 +214,8 @@ write_pointcoral_dataset <- function(points,
     validation_report = validation_report,
     crosswalk_check = crosswalk_report,
     class_col = effective_class_col,
+    class_lookup = lookup,
+    split_by = split_by,
     ml_points = ml_points,
     patch_manifest = patch_manifest,
     mask_manifest = mask_manifest,
@@ -173,6 +240,8 @@ write_pointcoral_dataset <- function(points,
 #' @param class_col Class column to use for ML labels.
 #' @param patch_size Patch size for point-centered patches.
 #' @param make_patches,make_masks,make_qc Whether to write optional outputs.
+#' @param ... Further arguments passed to [write_pointcoral_dataset()], such as
+#'   `metadata`, `split_by`, `class_lookup`, or `exclude_classes`.
 #'
 #' @return A list from [write_pointcoral_dataset()].
 #' @export
@@ -187,7 +256,9 @@ write_pointcoral_dataset <- function(points,
 #'   make_patches = FALSE,
 #'   make_masks = FALSE,
 #'   make_qc = FALSE,
-#'   class_col = "raw_label"
+#'   class_col = "raw_label",
+#'   split_by = "image",
+#'   train = 0.5, val = 0, test = 0.5
 #' )
 run_pointcoral <- function(cpce_dir,
                            image_root,
@@ -198,7 +269,8 @@ run_pointcoral <- function(cpce_dir,
                            patch_size = 224,
                            make_patches = TRUE,
                            make_masks = FALSE,
-                           make_qc = TRUE) {
+                           make_qc = TRUE,
+                           ...) {
   points <- read_cpce_folder(
     path = cpce_dir,
     image_root = image_root,
@@ -214,6 +286,7 @@ run_pointcoral <- function(cpce_dir,
     make_patches = make_patches,
     make_masks = make_masks,
     make_qc = make_qc,
-    class_col = class_col
+    class_col = class_col,
+    ...
   )
 }

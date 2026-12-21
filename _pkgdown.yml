@@ -2,24 +2,43 @@ url: https://el-cordero.github.io/pointcoral/
 
 template:
   bootstrap: 5
-  bootswatch: flatly
+  light-switch: false
   bslib:
-    primary: "#073B68"
-    link-color: "#086A75"
-    navbar-dark-color: "#FFFFFF"
+    bg: "#FFFFFF"
+    fg: "#1B2830"
+    primary: "#0E5A66"
+    secondary: "#5B6B73"
+    link-color: "#0E5A66"
+    base_font: "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif"
+    heading_font: "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif"
+    code_font: "SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"
+    font-size-base: "1.0625rem"
+    headings-font-weight: 600
+    navbar-bg: "#FFFFFF"
+    navbar-light-color: "#1B2830"
+    navbar-light-hover-color: "#0E5A66"
+    navbar-light-active-color: "#0E5A66"
   opengraph:
     image:
-      src: man/figures/potential-ml-outputs.png
+      src: man/figures/points-to-dense-map.jpg
       alt: >
-        Coral photoquadrat shown as labeled CPCe points, a benthic prediction
-        mask, and a colored prediction overlay.
+        Expert CPCe points on a mesophotic photoquadrat beside the dense
+        benthic map trained from them.
 
 home:
-  title: "pointcoral: local CPCe and coral photoquadrat workflows"
+  title: "pointcoral: CPCe point counts in R"
   description: >
-    Import local CPCe point annotations, validate coordinates and labels,
-    calculate point-count cover summaries, review overlays, and prepare
-    machine-learning datasets without a cloud service.
+    Read CPCe point annotations, check them against the photos, calculate
+    percent cover, and export training data for image models.
+  sidebar:
+    structure: [links, cite, license, authors]
+    components:
+      cite:
+        title: Citation
+        text: >
+          Cordero and Sherman (2026), *J. Mar. Sci. Eng.* 14(23), 2318.
+          [doi:10.3390/jmse14232318](https://doi.org/10.3390/jmse14232318)
+          · [How to cite](articles/citation.html)
 
 repo:
   branch: main
@@ -28,100 +47,69 @@ repo:
     issue: https://github.com/el-cordero/pointcoral/issues/
 
 navbar:
-  bg: primary
-  type: dark
   structure:
-    left: [home, getstarted, examples, articles, reference, news]
-    right: [search, cran, github, lightswitch]
+    left: [getstarted, reference, articles, citation, news]
+    right: [search, github]
   components:
-    home:
-      text: Home
-      href: index.html
     getstarted:
       text: Get started
       href: articles/pointcoral-workflow.html
-    examples:
-      text: Examples
-      href: articles/examples.html
     articles:
       text: Articles
       menu:
-        - text: Core workflow
-        - text: Get started with bundled data
-          href: articles/pointcoral-workflow.html
-        - text: Worked examples and outputs
-          href: articles/examples.html
-        - text: Data quality and interpretation
         - text: Coordinates and quality control
           href: articles/coordinates-and-qc.html
-        - text: ML outputs and leakage-aware splits
+        - text: Machine learning outputs
           href: articles/machine-learning-outputs.html
-        - text: Assumptions and limitations
+        - text: Methods and assumptions
           href: articles/interpretation-limitations.html
-        - text: Project information
-        - text: Citation
-          href: articles/citation.html
-        - text: Browse all articles
-          href: articles/index.html
-    reference:
-      text: Reference
-      href: reference/index.html
-    news:
-      text: News
-      href: news/index.html
-    cran:
-      text: CRAN
-      href: https://CRAN.R-project.org/package=pointcoral
-      target: _blank
+        - text: Gallery
+          href: articles/examples.html
+    citation:
+      text: Citation
+      href: articles/citation.html
 
 articles:
-  - title: Start here
+  - title: Guides
+    navbar: ~
     contents:
       - pointcoral-workflow
-  - title: Examples
-    contents:
-      - articles/examples
       - articles/coordinates-and-qc
       - articles/machine-learning-outputs
-  - title: Scientific guidance
-    contents:
       - articles/interpretation-limitations
+      - articles/examples
       - articles/citation
 
 reference:
-  - title: Import CPCe annotations and match images
-    desc: Read supported CPCe files and tables, match images, and convert coordinates.
+  - title: Import
     contents:
       - read_cpce_file
+      - read_cpce_folder
       - read_cpce_export
       - read_cpce_output_raw_tabs
-      - read_cpce_folder
       - match_images
       - convert_cpce_coords
-  - title: Standardize labels and classes
-    desc: Read, check, and apply project-specific label crosswalks.
+  - title: Organize
     contents:
+      - add_image_metadata
       - read_label_crosswalk
       - check_crosswalk
       - standardize_labels
       - make_class_lookup
-  - title: Validate and visually review points
-    desc: Detect table problems and create image-based quality-control products.
+  - title: Check
     contents:
       - validate_points
       - qc_label_summary
       - plot_points_on_image
       - write_qc_overlays
-  - title: Calculate and write point-count summaries
-    desc: Summarize observed point labels at image, transect, site, or custom levels.
+  - title: Summarize
     contents:
       - summarize_points
       - summarize_images
       - summarize_transects
       - summarize_sites
       - write_summary_tables
-  - title: Prepare machine-learning datasets
-    desc: Split, export, crop, and encode point annotations for local downstream workflows.
+  - title: Export
     contents:
       - split_ml_points
       - make_ml_points
@@ -131,21 +119,15 @@ reference:
       - export_coralnet_points
       - export_yolo_classification
       - export_segformer_sparse
-  - title: Run end-to-end workflows
-    desc: Coordinate the common import, summary, QC, and export steps.
+  - title: Full workflow
     contents:
-      - write_pointcoral_dataset
       - run_pointcoral
-  - title: Package overview
+      - write_pointcoral_dataset
+  - title: Package
     contents:
       - pointcoral-package
 
 footer:
   structure:
     left: developed_by
-    right: [cran, citation, support, github, built_with]
-  components:
-    cran: '<a href="https://CRAN.R-project.org/package=pointcoral">CRAN</a>'
-    citation: '<a href="https://el-cordero.github.io/pointcoral/articles/citation.html">Citation</a>'
-    support: '<a href="https://github.com/el-cordero/pointcoral/blob/main/SUPPORT.md">Support</a>'
-    github: '<a href="https://github.com/el-cordero/pointcoral">GitHub</a>'
+    right: built_with

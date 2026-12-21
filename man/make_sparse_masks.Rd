@@ -10,8 +10,9 @@ make_sparse_masks(
   out_dir,
   radius = 3,
   ignore_index = 255,
-  background_index = 0,
-  class_col = "ml_class"
+  background_index = NULL,
+  class_col = "ml_class",
+  class_lookup = NULL
 )
 }
 \arguments{
@@ -23,22 +24,35 @@ make_sparse_masks(
 
 \item{radius}{Disk radius in pixels around each point.}
 
-\item{ignore_index}{Pixel value for unlabeled pixels.}
+\item{ignore_index}{Pixel value for unlabeled pixels (0 to 255). It must not
+equal any class ID.}
 
-\item{background_index}{Reserved background value. Included for downstream
-schemas; unlabeled pixels still default to \code{ignore_index}.}
+\item{background_index}{Optional value reserved for a background class in
+downstream schemas. Sparse masks never write it; when supplied it is
+checked against class IDs and recorded in the manifest. The default
+\code{NULL} reserves nothing, because class IDs from crosswalks usually start at
+0.}
 
 \item{class_col}{Label column used to assign \code{class_id} values when they are
 missing. Defaults to \code{ml_class}, with automatic fallback to raw CPCe labels
 for bare workflows without a crosswalk.}
+
+\item{class_lookup}{Optional fixed class lookup; see \code{\link[=make_ml_points]{make_ml_points()}}.}
 }
 \value{
 A mask manifest tibble.
 }
 \description{
-Writes sparse masks where point neighborhoods contain \code{class_id} values and
-all unlabeled pixels are \code{ignore_index}. These are weak labels, not dense
-human-annotated segmentation masks.
+Writes 8-bit PNG masks where pixels near each point contain that point's
+\code{class_id} and all other pixels are \code{ignore_index}. These are weak labels,
+not dense human-annotated segmentation masks.
+}
+\details{
+Each pixel within \code{radius} of one or more points takes the class of the
+nearest point, so the mask does not depend on row order. The manifest
+records \code{n_conflict_pixels}, the number of pixels within reach of points
+with different classes; a large value means \code{radius} is too big for the
+point spacing.
 }
 \examples{
 example_dir <- system.file("extdata", package = "pointcoral")

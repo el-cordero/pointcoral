@@ -10,7 +10,8 @@ split_ml_points(
   train = 0.7,
   val = 0.15,
   test = 0.15,
-  seed = 1
+  seed = 1,
+  class_col = "ml_class"
 )
 }
 \arguments{
@@ -21,13 +22,26 @@ split_ml_points(
 \item{train, val, test}{Split proportions.}
 
 \item{seed}{Random seed.}
+
+\item{class_col}{Label column used for the class-coverage check, or \code{NULL}
+to skip it.}
 }
 \value{
-The input table with \code{split} and \code{split_unit} columns.
+The input table with \code{split} and \code{split_unit} columns. The
+class-coverage table is attached as the \code{"split_check"} attribute.
 }
 \description{
 Assigns split labels by image, transect, or site to avoid leakage. Splits are
 reproducible with \code{seed}.
+}
+\details{
+Neighbouring photoquadrats along a transect often overlap or share
+conditions, so an image-level split can place near-duplicate scenes in both
+training and test data. Prefer \code{split_by = "transect"} (or \code{"site"}) once
+that structure has been added with \code{\link[=add_image_metadata]{add_image_metadata()}}. The function
+stops if the requested column is empty and warns when a split is empty or
+when classes present in the data are missing from the validation or test
+set.
 }
 \examples{
 example_dir <- system.file("extdata", package = "pointcoral")

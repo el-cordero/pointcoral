@@ -10,7 +10,8 @@ extract_point_patches(
   out_dir,
   patch_size = 224,
   class_col = "ml_class",
-  edge = c("skip", "pad")
+  edge = c("skip", "pad"),
+  class_lookup = NULL
 )
 }
 \arguments{
@@ -26,12 +27,16 @@ extract_point_patches(
 
 \item{edge}{\code{"skip"} skips points too close to an edge; \code{"pad"} pads images
 with black pixels before cropping.}
+
+\item{class_lookup}{Optional fixed class lookup; see \code{\link[=make_ml_points]{make_ml_points()}}.}
 }
 \value{
 A patch manifest tibble.
 }
 \description{
 Extracts square image patches centered on CPCe points and writes a manifest.
+The patch is centered on the 0-based pixel \verb{(x_px, y_px)}; for an even
+\code{patch_size} that pixel sits just right of and below the geometric center.
 }
 \examples{
 example_dir <- system.file("extdata", package = "pointcoral")

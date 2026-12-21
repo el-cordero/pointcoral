@@ -1,8 +1,10 @@
 #' Validate a point table
 #'
 #' Checks required fields, missing coordinates, duplicated point IDs within
-#' images, coordinates outside image bounds, missing image files, and missing
-#' image dimensions.
+#' images, coordinates outside image bounds (using pointcoral's 0-based pixel
+#' convention), points outside the CPCe annotation border, mismatched CPCe and
+#' image aspect ratios, missing image files and dimensions, and missing site or
+#' transect information.
 #'
 #' @param points A tidy point table.
 #'
@@ -89,16 +91,60 @@ validate_points <- function(points) {
       dplyr::filter(
         !is.na(.data$x_px), !is.na(.data$y_px),
         !is.na(.data$image_width), !is.na(.data$image_height),
-        .data$x_px < 1 |
-          .data$y_px < 1 |
-          .data$x_px > .data$image_width |
-          .data$y_px > .data$image_height
+        .data$x_px < 0 |
+          .data$y_px < 0 |
+          .data$x_px >= .data$image_width |
+          .data$y_px >= .data$image_height
       )
     if (nrow(outside) > 0L) {
       report <- c(report, list(add_issue(
         "coordinates_outside_image", "warning", nrow(outside),
-        "Pixel coordinates outside image bounds"
+        "0-based pixel coordinates outside 0..width-1 or 0..height-1"
       )))
+    }
+  }
+
+  if ("inside_roi" %in% names(points)) {
+    outside_roi <- sum(!is.na(points$inside_roi) & !points$inside_roi)
+    if (outside_roi > 0L) {
+      report <- c(report, list(add_issue(
+        "points_outside_roi", "warning", outside_roi,
+        "Points lie outside the CPCe annotation border (ROI)"
+      )))
+    }
+  }
+
+  if (all(c("cpce_width", "cpce_height", "image_width", "image_height", "image_id") %in% names(points))) {
+    dims <- points |>
+      dplyr::filter(
+        !is.na(.data$cpce_width), !is.na(.data$cpce_height),
+        !is.na(.data$image_width), !is.na(.data$image_height),
+        .data$cpce_height > 0, .data$image_height > 0
+      ) |>
+      dplyr::distinct(.data$image_id, .data$cpce_width, .data$cpce_height, .data$image_width, .data$image_height)
+    if (nrow(dims) > 0L) {
+      ratio <- (dims$cpce_width / dims$cpce_height) / (dims$image_width / dims$image_height)
+      mismatch <- dims$image_id[abs(ratio - 1) > 0.01]
+      if (length(mismatch) > 0L) {
+        report <- c(report, list(add_issue(
+          "aspect_ratio_mismatch", "warning", length(mismatch),
+          paste(
+            "CPCe and image aspect ratios differ by more than 1% (cropped, rotated, or wrong image?):",
+            paste(utils::head(mismatch, 10), collapse = "; ")
+          )
+        )))
+      }
+    }
+  }
+
+  if (nrow(points) > 0L && "image_id" %in% names(points)) {
+    for (col in c("site", "transect")) {
+      if (!pc_col_has_values(points, col)) {
+        report <- c(report, list(add_issue(
+          paste0("missing_", col), "info", length(unique(points$image_id)),
+          paste0("No ", col, " recorded; add it with add_image_metadata() before ", col, "-level summaries or splits")
+        )))
+      }
     }
   }
 

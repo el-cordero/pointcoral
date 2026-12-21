@@ -4,7 +4,12 @@
 \alias{make_ml_points}
 \title{Make an ML-ready point-label table}
 \usage{
-make_ml_points(points, image_root = NULL, class_col = "ml_class")
+make_ml_points(
+  points,
+  image_root = NULL,
+  class_col = "ml_class",
+  class_lookup = NULL
+)
 }
 \arguments{
 \item{points}{A tidy point table.}
@@ -12,6 +17,10 @@ make_ml_points(points, image_root = NULL, class_col = "ml_class")
 \item{image_root}{Optional image root used to match image paths.}
 
 \item{class_col}{Label column to use as the ML label.}
+
+\item{class_lookup}{Optional data frame or CSV path with \code{label} and
+\code{class_id} columns, for example a \code{class_lookup.csv} written by an earlier
+run. Labels missing from the lookup cause an error.}
 }
 \value{
 A tibble with \code{image_path}, \code{image_id}, \code{x_px}, \code{y_px}, \code{label},
@@ -19,7 +28,13 @@ A tibble with \code{image_path}, \code{image_id}, \code{x_px}, \code{y_px}, \cod
 }
 \description{
 Creates a compact table suitable for patch classification or weakly
-supervised segmentation workflows.
+supervised segmentation workflows. Pixel coordinates are 0-based; see
+\code{\link[=convert_cpce_coords]{convert_cpce_coords()}}.
+}
+\details{
+Class IDs are assigned before rows with \code{include_in_ml = FALSE} are
+removed, so excluding a class never renumbers the others. Pass
+\code{class_lookup} to use a fixed, versioned mapping across datasets.
 }
 \examples{
 cpc <- system.file("extdata", "HIW_158_W_U-1.cpc", package = "pointcoral")

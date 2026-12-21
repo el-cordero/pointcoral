@@ -14,11 +14,22 @@ make_class_lookup(points, class_col = "ml_class", id_col = "class_id")
 \item{id_col}{Column containing integer class IDs.}
 }
 \value{
-A tibble with class labels and IDs.
+A tibble with \code{label} and \code{class_id}, one row per label.
 }
 \description{
-Produces a distinct class lookup table from point data. If no usable class ID
-column exists, IDs are assigned in sorted class order starting at 0.
+Produces a one-to-one table of class labels and integer IDs from point
+data. Existing IDs in \code{id_col} (usually from a crosswalk) are kept when they
+form a consistent mapping for \code{class_col}; labels without an ID get new IDs
+after the largest existing one, in sorted label order. When there are no
+usable IDs, IDs are assigned in sorted label order starting at 0.
+}
+\details{
+IDs assigned from the data depend on which labels happen to be present. For
+models trained on more than one dataset, write the lookup once (for example
+with \code{\link[=write_ml_points_csv]{write_ml_points_csv()}}) and pass it back through the \code{class_lookup}
+argument of \code{\link[=make_ml_points]{make_ml_points()}}, \code{\link[=make_sparse_masks]{make_sparse_masks()}},
+\code{\link[=extract_point_patches]{extract_point_patches()}}, or \code{\link[=write_pointcoral_dataset]{write_pointcoral_dataset()}} so every export
+uses the same IDs.
 }
 \examples{
 cpc <- system.file("extdata", "HIW_158_W_U-1.cpc", package = "pointcoral")

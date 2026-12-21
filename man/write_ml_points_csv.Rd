@@ -4,12 +4,15 @@
 \alias{write_ml_points_csv}
 \title{Write ML point CSV files}
 \usage{
-write_ml_points_csv(points, out_dir)
+write_ml_points_csv(points, out_dir, class_lookup = NULL)
 }
 \arguments{
 \item{points}{An ML-ready point table or tidy point table.}
 
 \item{out_dir}{Output directory.}
+
+\item{class_lookup}{Optional fixed class lookup to write instead of one
+derived from \code{points}.}
 }
 \value{
 A named list of written file paths.

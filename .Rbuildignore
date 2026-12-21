@@ -2,23 +2,23 @@
 ^\.gitignore$
 ^\.github$
 ^\.Rproj\.user$
-^pointcoral\.Rproj$
+^.*\.Rproj$
 ^dev-notes$
 ^data-raw$
+^rstudio-workflows$
 ^README\.Rmd$
-^README 2\.md$
 ^_pkgdown\.yml$
 ^docs$
 ^pkgdown$
 ^LICENSE\.md$
-^LICENSE 2\.md$
 ^cran-comments\.md$
 ^CITATION\.cff$
 ^CODE_OF_CONDUCT\.md$
 ^CONTRIBUTING\.md$
 ^SECURITY\.md$
 ^SUPPORT\.md$
-^dev-notes/workflow_inventory 2\.md$
-^\.DS_Store$
 ^doc$
 ^Meta$
+(^|/)\.DS_Store$
+# Finder/iCloud conflict copies such as "README 2.md" must never ship.
+(^|/)[^/]* [0-9]+(\.[^/]*)?$

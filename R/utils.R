@@ -14,6 +14,25 @@ pc_point_columns <- c(
   "class_id", "reviewer", "notes"
 )
 
+# File written into every directory produced by write_pointcoral_dataset().
+# read_cpce_folder() skips any directory that contains it so that a second run
+# never re-imports pointcoral's own tables.
+pc_output_marker <- ".pointcoral_output"
+
+# Basenames written by pointcoral that read_cpce_folder() must never import.
+pc_output_file_pattern <- paste0(
+  "^(points_raw|points_clean|labels(_train|_val|_test)?|class_lookup|",
+  "crosswalk_check|validation_report|label_summary|coralnet_points|",
+  "manifest|patch_manifest|overlay_manifest|split_check|",
+  "(image|transect|site)_summary(_.*)?)\\.csv$"
+)
+
+# Return `y` when `x` is empty or a single missing value. Unlike base R's
+# `%||%` (R >= 4.4), this also treats `NA` as missing.
+pc_or <- function(x, y) {
+  if (length(x) == 0L || (length(x) == 1L && is.na(x))) y else x
+}
+
 pc_normalize_path <- function(path, must_work = FALSE) {
   if (length(path) == 0 || all(is.na(path))) {
     return(path)
@@ -66,7 +85,9 @@ pc_parse_csv_line <- function(line) {
     text = line,
     header = FALSE,
     stringsAsFactors = FALSE,
-    check.names = FALSE
+    check.names = FALSE,
+    colClasses = "character",
+    na.strings = character()
   )
   as.character(out[1, ])
 }
@@ -81,15 +102,23 @@ pc_extract_image_metadata_from_path <- function(path) {
   image_file <- basename(gsub("\\\\", "/", path))
   image_id <- tools::file_path_sans_ext(image_file)
 
-  depth_i <- grep("meters?$|m$", parts, ignore.case = TRUE)
+  # Legacy CPCe projects often store images as .../<site>/<depth> meters/<image>.
+  # Only a folder that looks like a depth ("48 meters", "48m") is used, and the
+  # site is the folder directly above it. Anything else leaves site missing.
+  depth_i <- grep("^\\s*[0-9.]+\\s*(m|meters?|metres?)\\s*$", parts, ignore.case = TRUE)
   depth_i <- if (length(depth_i) > 0) depth_i[length(depth_i)] else NA_integer_
   site <- if (!is.na(depth_i) && depth_i > 1) parts[depth_i - 1] else NA_character_
+  depth_m <- if (!is.na(depth_i)) {
+    suppressWarnings(as.numeric(stringr::str_extract(parts[depth_i], "[0-9.]+")))
+  } else {
+    NA_real_
+  }
 
   tibble::tibble(
     image_file = image_file,
     image_id = image_id,
     site = site,
-    transect = image_id,
+    depth_m = depth_m,
     cpce_image_path = path
   )
 }
@@ -220,29 +249,90 @@ pc_resolve_label_col <- function(data,
   ))
 }
 
-pc_add_class_ids <- function(points, class_col, id_col = "class_id") {
+# Pixel convention -------------------------------------------------------------
+#
+# pointcoral stores x_px/y_px as 0-based pixel indices: column 0 is the left
+# edge, row 0 is the top edge, and valid values are 0..(width - 1) and
+# 0..(height - 1). This matches CoralNet, magick crop offsets, and most Python
+# image libraries. A continuous position exactly on the right/bottom border is
+# assigned to the last pixel; positions clearly outside the image stay outside
+# so validation can report them.
+pc_pixel_index <- function(position, size) {
+  idx <- floor(position)
+  on_edge <- !is.na(idx) & !is.na(size) & position >= size & position <= size + 1e-6
+  idx[on_edge] <- size[on_edge] - 1
+  as.integer(idx)
+}
+
+# Class IDs ------------------------------------------------------------------
+
+pc_read_class_lookup <- function(class_lookup) {
+  if (is.null(class_lookup)) {
+    return(NULL)
+  }
+  if (is.character(class_lookup) && length(class_lookup) == 1L) {
+    class_lookup <- pc_read_table(class_lookup)
+  }
+  lookup <- tibble::as_tibble(class_lookup)
+  if (!"label" %in% names(lookup)) {
+    alt <- intersect(c("ml_class", "class", "class_name", "name"), names(lookup))
+    if (length(alt) == 0L) {
+      cli::cli_abort("{.arg class_lookup} must contain {.field label} and {.field class_id} columns.")
+    }
+    lookup$label <- lookup[[alt[1]]]
+  }
+  pc_require_columns(lookup, c("label", "class_id"), "class_lookup")
+  lookup$label <- as.character(lookup$label)
+  lookup$class_id <- suppressWarnings(as.integer(lookup$class_id))
+  pc_validate_class_lookup(lookup, arg = "class_lookup")
+  lookup
+}
+
+pc_validate_class_lookup <- function(lookup, arg = "class_lookup") {
+  if (any(is.na(lookup$label) | lookup$label == "")) {
+    cli::cli_abort("{.arg {arg}} contains missing labels.")
+  }
+  if (any(is.na(lookup$class_id))) {
+    cli::cli_abort("{.arg {arg}} contains missing or non-integer {.field class_id} values.")
+  }
+  dup_label <- unique(lookup$label[duplicated(lookup$label)])
+  if (length(dup_label) > 0L) {
+    cli::cli_abort("{.arg {arg}} maps these labels to more than one ID: {.val {dup_label}}.")
+  }
+  dup_id <- unique(lookup$class_id[duplicated(lookup$class_id)])
+  if (length(dup_id) > 0L) {
+    cli::cli_abort("{.arg {arg}} assigns these class IDs to more than one label: {.val {dup_id}}.")
+  }
+  invisible(lookup)
+}
+
+pc_add_class_ids <- function(points, class_col, id_col = "class_id", class_lookup = NULL) {
   points <- tibble::as_tibble(points)
   pc_require_columns(points, class_col, "points")
 
-  if (!id_col %in% names(points)) {
-    points[[id_col]] <- NA_integer_
+  if (!is.null(class_lookup)) {
+    lookup <- pc_read_class_lookup(class_lookup)
+    labels <- as.character(points[[class_col]])
+    ids <- lookup$class_id[match(labels, lookup$label)]
+    unknown <- unique(labels[!is.na(labels) & labels != "" & is.na(ids)])
+    if (length(unknown) > 0L) {
+      cli::cli_abort(c(
+        "{length(unknown)} label{?s} {?is/are} missing from {.arg class_lookup} (column {.field {class_col}}).",
+        "i" = "Missing: {.val {utils::head(unknown, 10)}}",
+        "i" = "Add them to the lookup or drop those rows before exporting."
+      ))
+    }
+    points[[id_col]] <- as.integer(ids)
+    return(points)
   }
 
   lookup <- make_class_lookup(points, class_col = class_col, id_col = id_col)
   if (nrow(lookup) == 0L) {
+    if (!id_col %in% names(points)) points[[id_col]] <- NA_integer_
     return(points)
   }
 
-  names(lookup)[names(lookup) == "class_id"] <- ".pc_class_id"
-
-  points <- points |>
-    dplyr::left_join(lookup, by = stats::setNames("label", class_col))
-  points[[id_col]] <- dplyr::coalesce(
-    as.integer(points[[id_col]]),
-    as.integer(points$.pc_class_id)
-  )
-  points$.pc_class_id <- NULL
-
+  points[[id_col]] <- as.integer(lookup$class_id[match(as.character(points[[class_col]]), lookup$label)])
   points
 }
 
@@ -263,39 +353,75 @@ pc_make_unique_file <- function(path) {
   }
 }
 
-pc_draw_disk <- function(mask, cx, cy, radius, value) {
+pc_mark_output_dir <- function(dir) {
+  dir.create(dir, recursive = TRUE, showWarnings = FALSE)
+  marker <- file.path(dir, pc_output_marker)
+  if (!file.exists(marker)) {
+    writeLines(
+      c(
+        "This folder was written by the pointcoral R package.",
+        "read_cpce_folder() skips folders containing this file."
+      ),
+      marker
+    )
+  }
+  invisible(marker)
+}
+
+# Masks ------------------------------------------------------------------------
+
+# Integer offsets (dx, dy) and squared distances for a filled disk.
+pc_disk_offsets <- function(radius) {
+  radius <- as.integer(radius)
+  grid <- expand.grid(dx = seq.int(-radius, radius), dy = seq.int(-radius, radius))
+  grid$d2 <- grid$dx^2 + grid$dy^2
+  grid[grid$d2 <= radius^2, , drop = FALSE]
+}
+
+# Paint point disks into a mask using 0-based pixel indices x0/y0. Each pixel
+# takes the class of the nearest point within `radius` (ties go to the earlier
+# point), so the result does not depend on row order. Also returns the number
+# of pixels within reach of points that carry different classes.
+pc_paint_disks <- function(mask, x0, y0, class_id, radius) {
   h <- nrow(mask)
   w <- ncol(mask)
+  offsets <- pc_disk_offsets(radius)
+  best_d2 <- matrix(Inf, nrow = h, ncol = w)
+  first_class <- matrix(NA_integer_, nrow = h, ncol = w)
+  conflict <- matrix(FALSE, nrow = h, ncol = w)
 
-  cx <- as.integer(round(cx))
-  cy <- as.integer(round(cy))
-  radius <- as.integer(radius)
+  for (i in seq_along(x0)) {
+    if (is.na(x0[i]) || is.na(y0[i]) || is.na(class_id[i])) next
+    cols <- x0[i] + 1L + offsets$dx
+    rows <- y0[i] + 1L + offsets$dy
+    keep <- cols >= 1L & cols <= w & rows >= 1L & rows <= h
+    if (!any(keep)) next
+    idx <- cbind(rows[keep], cols[keep])
+    d2 <- offsets$d2[keep]
+    cid <- as.integer(class_id[i])
 
-  if (is.na(cx) || is.na(cy) || is.na(value)) {
-    return(mask)
-  }
+    prior <- first_class[idx]
+    conflict[idx] <- conflict[idx] | (!is.na(prior) & prior != cid)
+    unclaimed <- is.na(prior)
+    if (any(unclaimed)) first_class[idx[unclaimed, , drop = FALSE]] <- cid
 
-  x_min <- max(1L, cx - radius)
-  x_max <- min(w, cx + radius)
-  y_min <- max(1L, cy - radius)
-  y_max <- min(h, cy + radius)
-
-  for (yy in y_min:y_max) {
-    for (xx in x_min:x_max) {
-      if (((xx - cx)^2 + (yy - cy)^2) <= radius^2) {
-        mask[yy, xx] <- as.integer(value)
-      }
+    closer <- d2 < best_d2[idx]
+    if (any(closer)) {
+      win <- idx[closer, , drop = FALSE]
+      best_d2[win] <- d2[closer]
+      mask[win] <- cid
     }
   }
 
-  mask
+  list(mask = mask, n_conflict_pixels = as.integer(sum(conflict)))
 }
 
 pc_write_png_mask <- function(mask, path) {
+  if (any(is.na(mask)) || any(mask < 0L | mask > 255L)) {
+    cli::cli_abort("Mask values must be integers from 0 to 255 for 8-bit PNG output.")
+  }
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
-  arr <- array(0, dim = c(nrow(mask), ncol(mask), 1))
-  arr[, , 1] <- mask
-  png::writePNG(arr / 255, target = path)
+  png::writePNG(matrix(as.numeric(mask) / 255, nrow = nrow(mask)), target = path)
   path
 }
 

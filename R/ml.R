@@ -1,11 +1,19 @@
 #' Make an ML-ready point-label table
 #'
 #' Creates a compact table suitable for patch classification or weakly
-#' supervised segmentation workflows.
+#' supervised segmentation workflows. Pixel coordinates are 0-based; see
+#' [convert_cpce_coords()].
+#'
+#' Class IDs are assigned before rows with `include_in_ml = FALSE` are
+#' removed, so excluding a class never renumbers the others. Pass
+#' `class_lookup` to use a fixed, versioned mapping across datasets.
 #'
 #' @param points A tidy point table.
 #' @param image_root Optional image root used to match image paths.
 #' @param class_col Label column to use as the ML label.
+#' @param class_lookup Optional data frame or CSV path with `label` and
+#'   `class_id` columns, for example a `class_lookup.csv` written by an earlier
+#'   run. Labels missing from the lookup cause an error.
 #'
 #' @return A tibble with `image_path`, `image_id`, `x_px`, `y_px`, `label`,
 #'   `class_id`, `split`, and available metadata.
@@ -14,13 +22,15 @@
 #' @examples
 #' cpc <- system.file("extdata", "HIW_158_W_U-1.cpc", package = "pointcoral")
 #' make_ml_points(read_cpce_file(cpc), class_col = "raw_label")
-make_ml_points <- function(points, image_root = NULL, class_col = "ml_class") {
+make_ml_points <- function(points, image_root = NULL, class_col = "ml_class", class_lookup = NULL) {
   points <- tibble::as_tibble(points)
   if (!is.null(image_root)) {
     points <- match_images(points, image_root = image_root)
   }
   class_col <- pc_resolve_label_col(points, preferred = class_col, arg = "class_col")
   pc_require_columns(points, c("image_id", "x_px", "y_px", class_col), "points")
+
+  points <- pc_add_class_ids(points, class_col = class_col, id_col = "class_id", class_lookup = class_lookup)
 
   if ("include_in_ml" %in% names(points)) {
     excluded <- sum(!pc_bool(points$include_in_ml), na.rm = TRUE)
@@ -30,10 +40,11 @@ make_ml_points <- function(points, image_root = NULL, class_col = "ml_class") {
     points <- points[pc_bool(points$include_in_ml), , drop = FALSE]
   }
 
-  points <- pc_add_class_ids(points, class_col = class_col, id_col = "class_id")
-
   if (!"split" %in% names(points)) {
     points$split <- NA_character_
+  }
+  if (!"image_path" %in% names(points)) {
+    points$image_path <- NA_character_
   }
 
   metadata_cols <- pc_available_columns(
@@ -41,7 +52,7 @@ make_ml_points <- function(points, image_root = NULL, class_col = "ml_class") {
     c(
       "project_id", "site", "transect", "survey_date", "image_file",
       "point_id", "raw_code", "raw_label", "full_label", "clean_label",
-      "label_class", "major_category",
+      "label_class", "major_category", "split_unit",
       "reviewer", "notes"
     )
   )
@@ -64,12 +75,23 @@ make_ml_points <- function(points, image_root = NULL, class_col = "ml_class") {
 #' Assigns split labels by image, transect, or site to avoid leakage. Splits are
 #' reproducible with `seed`.
 #'
+#' Neighbouring photoquadrats along a transect often overlap or share
+#' conditions, so an image-level split can place near-duplicate scenes in both
+#' training and test data. Prefer `split_by = "transect"` (or `"site"`) once
+#' that structure has been added with [add_image_metadata()]. The function
+#' stops if the requested column is empty and warns when a split is empty or
+#' when classes present in the data are missing from the validation or test
+#' set.
+#'
 #' @param points A tidy point table.
 #' @param split_by One of `"image"`, `"transect"`, or `"site"`.
 #' @param train,val,test Split proportions.
 #' @param seed Random seed.
+#' @param class_col Label column used for the class-coverage check, or `NULL`
+#'   to skip it.
 #'
-#' @return The input table with `split` and `split_unit` columns.
+#' @return The input table with `split` and `split_unit` columns. The
+#'   class-coverage table is attached as the `"split_check"` attribute.
 #' @export
 #'
 #' @examples
@@ -81,16 +103,17 @@ split_ml_points <- function(points,
                             train = 0.7,
                             val = 0.15,
                             test = 0.15,
-                            seed = 1) {
+                            seed = 1,
+                            class_col = "ml_class") {
   split_by <- match.arg(split_by)
   points <- tibble::as_tibble(points)
   if (!"split" %in% names(points)) {
     points$split <- NA_character_
   }
 
-  total <- train + val + test
-  if (!isTRUE(all.equal(total, 1))) {
-    cli::cli_abort("Split proportions must sum to 1.")
+  props <- c(train = train, val = val, test = test)
+  if (any(props < 0) || !isTRUE(all.equal(sum(props), 1))) {
+    cli::cli_abort("Split proportions must be non-negative and sum to 1.")
   }
 
   unit <- switch(split_by,
@@ -100,25 +123,42 @@ split_ml_points <- function(points,
     },
     transect = {
       pc_require_columns(points, "transect", "points")
+      if (!pc_col_has_values(points, "transect")) {
+        cli::cli_abort(c(
+          "{.field transect} is empty, so a transect-level split is not possible.",
+          "i" = "Add transects with {.fn add_image_metadata} or use {.code split_by = \"image\"}."
+        ))
+      }
       site <- if ("site" %in% names(points)) points$site else rep(NA_character_, nrow(points))
-      paste(site, points$transect, sep = "__")
+      out <- paste(site, points$transect, sep = "__")
+      out[is.na(points$transect)] <- NA_character_
+      out
     },
     site = {
       pc_require_columns(points, "site", "points")
+      if (!pc_col_has_values(points, "site")) {
+        cli::cli_abort(c(
+          "{.field site} is empty, so a site-level split is not possible.",
+          "i" = "Add sites with {.fn add_image_metadata}."
+        ))
+      }
       points$site
     }
   )
 
   points$split_unit <- as.character(unit)
-  units <- unique(stats::na.omit(points$split_unit))
+  units <- sort(unique(stats::na.omit(points$split_unit)))
   if (length(units) == 0L) {
     cli::cli_abort("No non-missing split units found for split_by = {.val {split_by}}.")
   }
+  n_missing <- sum(is.na(points$split_unit))
+  if (n_missing > 0L) {
+    cli::cli_warn("{n_missing} point row{?s} ha{?s/ve} no {.field {split_by}} and will not be assigned to a split.")
+  }
 
-  set.seed(seed)
-  units <- sample(units)
+  units <- withr_seed(seed, sample(units))
   n_units <- length(units)
-  raw_counts <- c(train = train, val = val, test = test) * n_units
+  raw_counts <- props * n_units
   counts <- floor(raw_counts)
   remainder <- n_units - sum(counts)
   if (remainder > 0L) {
@@ -126,18 +166,70 @@ split_ml_points <- function(points,
     counts[add_to] <- counts[add_to] + 1L
   }
 
+  empty <- names(props)[props > 0 & counts == 0]
+  if (length(empty) > 0L) {
+    cli::cli_warn(c(
+      "Only {n_units} unit{?s} available for {.code split_by = \"{split_by}\"}; the {.val {empty}} split{?s} received none.",
+      "i" = "Use more units, change the proportions, or define an external test set."
+    ))
+  }
+
   split_labels <- rep(names(counts), counts)
   split_table <- tibble::tibble(split_unit = units, split = split_labels)
 
-  points |>
+  out <- points |>
     dplyr::left_join(split_table, by = "split_unit", suffix = c("", "_new")) |>
     dplyr::mutate(split = dplyr::coalesce(.data$split_new, .data$split)) |>
     dplyr::select(-dplyr::all_of("split_new"))
+
+  check <- NULL
+  if (!is.null(class_col) && any(vapply(c(class_col, "major_category", "raw_label"), pc_col_has_values, logical(1), data = out))) {
+    label_col <- pc_resolve_label_col(out, preferred = class_col, arg = "class_col")
+    check <- out |>
+      dplyr::filter(!is.na(.data$split), !is.na(.data[[label_col]]), .data[[label_col]] != "") |>
+      dplyr::count(label = .data[[label_col]], .data$split, name = "n")
+    present <- unique(check$label)
+    for (s in c("val", "test")) {
+      if (props[[s]] > 0 && s %in% split_labels) {
+        missing_cls <- setdiff(present, check$label[check$split == s])
+        if (length(missing_cls) > 0L) {
+          cli::cli_warn(c(
+            "{length(missing_cls)} class{?es} {?is/are} absent from the {.val {s}} split (column {.field {label_col}}).",
+            "i" = "{.val {utils::head(missing_cls, 8)}}"
+          ))
+        }
+      }
+    }
+  }
+  attr(out, "split_check") <- check
+  out
+}
+
+# Evaluate `expr` with a fixed seed and restore the caller's RNG state.
+withr_seed <- function(seed, expr) {
+  old <- if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) {
+    get(".Random.seed", envir = globalenv(), inherits = FALSE)
+  } else {
+    NULL
+  }
+  on.exit({
+    if (is.null(old)) {
+      if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) {
+        rm(".Random.seed", envir = globalenv())
+      }
+    } else {
+      assign(".Random.seed", old, envir = globalenv())
+    }
+  })
+  set.seed(seed)
+  expr
 }
 
 #' Extract point-centered image patches
 #'
 #' Extracts square image patches centered on CPCe points and writes a manifest.
+#' The patch is centered on the 0-based pixel `(x_px, y_px)`; for an even
+#' `patch_size` that pixel sits just right of and below the geometric center.
 #'
 #' @param points A tidy point table.
 #' @param image_root Image root used to match images when `image_path` is absent.
@@ -146,6 +238,7 @@ split_ml_points <- function(points,
 #' @param class_col Class column used for folder names and labels.
 #' @param edge `"skip"` skips points too close to an edge; `"pad"` pads images
 #'   with black pixels before cropping.
+#' @param class_lookup Optional fixed class lookup; see [make_ml_points()].
 #'
 #' @return A patch manifest tibble.
 #' @export
@@ -167,28 +260,38 @@ extract_point_patches <- function(points,
                                   out_dir,
                                   patch_size = 224,
                                   class_col = "ml_class",
-                                  edge = c("skip", "pad")) {
+                                  edge = c("skip", "pad"),
+                                  class_lookup = NULL) {
   edge <- match.arg(edge)
+  patch_size <- as.integer(patch_size)
   points <- tibble::as_tibble(points)
   if (!"image_path" %in% names(points) || all(is.na(points$image_path))) {
     points <- match_images(points, image_root = image_root)
   }
   class_col <- pc_resolve_label_col(points, preferred = class_col, arg = "class_col")
-  points <- pc_add_class_ids(points, class_col = class_col, id_col = "class_id")
+  points <- pc_add_class_ids(points, class_col = class_col, id_col = "class_id", class_lookup = class_lookup)
   pc_require_columns(points, c("image_path", "image_id", "point_id", "x_px", "y_px", class_col), "points")
 
   if (!"split" %in% names(points)) {
-    points$split <- "train"
+    points$split <- NA_character_
   }
 
   dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
-  half <- floor(patch_size / 2)
+  half <- patch_size %/% 2L
+  empty_manifest <- tibble::tibble(
+    patch_path = character(), image_path = character(), image_id = character(),
+    point_id = integer(), x_px = integer(), y_px = integer(), label = character(),
+    class_id = integer(), split = character(), patch_size = integer()
+  )
 
-  image_groups <- split(points, points$image_path)
+  valid <- points[!is.na(points$image_path), , drop = FALSE]
+  image_groups <- split(valid, valid$image_path)
+  n_skipped <- 0L
+
   manifest <- purrr::imap_dfr(image_groups, function(df, image_path) {
-    if (is.na(image_path) || !file.exists(image_path)) {
+    if (!file.exists(image_path)) {
       cli::cli_warn("Skipping patches for missing image {.file {image_path}}.")
-      return(tibble::tibble())
+      return(empty_manifest)
     }
 
     img <- magick::image_read(image_path)
@@ -196,39 +299,30 @@ extract_point_patches <- function(points,
     width <- as.integer(info$width[1])
     height <- as.integer(info$height[1])
 
-    purrr::map_dfr(seq_len(nrow(df)), function(i) {
+    pad <- 0L
+    if (edge == "pad") {
+      # Pad once per image, not once per point.
+      pad <- patch_size
+      img <- magick::image_border(img, color = "black", geometry = sprintf("%dx%d", pad, pad))
+    }
+
+    rows <- purrr::map(seq_len(nrow(df)), function(i) {
       row <- df[i, , drop = FALSE]
       x <- as.integer(row$x_px)
       y <- as.integer(row$y_px)
       label <- as.character(row[[class_col]])
-      split <- as.character(row$split %||% "train")
+      split <- pc_or(as.character(row$split), "unsplit")
 
       if (is.na(x) || is.na(y) || is.na(label) || label == "") {
-        return(tibble::tibble())
+        return(NULL)
       }
 
-      x0 <- x - half
-      y0 <- y - half
-      x1 <- x0 + patch_size - 1L
-      y1 <- y0 + patch_size - 1L
-
-      if (edge == "skip" && (x0 < 1L || y0 < 1L || x1 > width || y1 > height)) {
-        return(tibble::tibble())
-      }
-
-      crop_img <- img
-      crop_x <- x0 - 1L
-      crop_y <- y0 - 1L
-
-      if (edge == "pad") {
-        pad <- patch_size
-        crop_img <- magick::image_extent(
-          img,
-          geometry = sprintf("%dx%d+%d+%d", width + 2L * pad, height + 2L * pad, pad, pad),
-          color = "black"
-        )
-        crop_x <- crop_x + pad
-        crop_y <- crop_y + pad
+      crop_x <- x - half
+      crop_y <- y - half
+      if (edge == "skip" && (crop_x < 0L || crop_y < 0L ||
+        crop_x + patch_size > width || crop_y + patch_size > height)) {
+        n_skipped <<- n_skipped + 1L
+        return(NULL)
       }
 
       patch_dir <- file.path(out_dir, pc_safe_slug(split), pc_safe_slug(label))
@@ -245,26 +339,32 @@ extract_point_patches <- function(points,
       patch_file <- pc_make_unique_file(patch_file)
 
       patch <- magick::image_crop(
-        crop_img,
-        geometry = sprintf("%dx%d+%d+%d", patch_size, patch_size, crop_x, crop_y)
+        img,
+        geometry = sprintf("%dx%d+%d+%d", patch_size, patch_size, crop_x + pad, crop_y + pad)
       )
       magick::image_write(patch, path = patch_file, format = "jpeg", quality = 95)
 
       tibble::tibble(
         patch_path = pc_normalize_path(patch_file, must_work = TRUE),
         image_path = pc_normalize_path(image_path, must_work = TRUE),
-        image_id = row$image_id,
-        point_id = row$point_id,
+        image_id = as.character(row$image_id),
+        point_id = as.integer(row$point_id),
         x_px = x,
         y_px = y,
         label = label,
-        class_id = if ("class_id" %in% names(row)) as.integer(row$class_id) else NA_integer_,
+        class_id = as.integer(row$class_id),
         split = split,
         patch_size = patch_size
       )
     })
+    dplyr::bind_rows(empty_manifest, purrr::compact(rows))
   })
 
+  if (n_skipped > 0L) {
+    cli::cli_inform("Skipped {n_skipped} point{?s} closer than {half} px to an image edge ({.code edge = \"skip\"}).")
+  }
+
+  manifest <- dplyr::bind_rows(empty_manifest, manifest)
   manifest_path <- file.path(out_dir, "patch_manifest.csv")
   readr::write_csv(manifest, manifest_path)
   manifest
@@ -277,6 +377,8 @@ extract_point_patches <- function(points,
 #'
 #' @param points An ML-ready point table or tidy point table.
 #' @param out_dir Output directory.
+#' @param class_lookup Optional fixed class lookup to write instead of one
+#'   derived from `points`.
 #'
 #' @return A named list of written file paths.
 #' @export
@@ -285,7 +387,7 @@ extract_point_patches <- function(points,
 #' cpc <- system.file("extdata", "HIW_158_W_U-1.cpc", package = "pointcoral")
 #' ml <- make_ml_points(read_cpce_file(cpc), class_col = "raw_label")
 #' write_ml_points_csv(ml, file.path(tempdir(), "pointcoral-ml-csv-example"))
-write_ml_points_csv <- function(points, out_dir) {
+write_ml_points_csv <- function(points, out_dir, class_lookup = NULL) {
   dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
   points <- tibble::as_tibble(points)
 
@@ -293,8 +395,12 @@ write_ml_points_csv <- function(points, out_dir) {
   readr::write_csv(points, labels_path)
   paths <- list(labels = labels_path)
 
-  class_col <- if ("label" %in% names(points)) "label" else "ml_class"
-  lookup <- make_class_lookup(points, class_col = class_col, id_col = "class_id")
+  lookup <- if (!is.null(class_lookup)) {
+    pc_read_class_lookup(class_lookup)
+  } else {
+    class_col <- if ("label" %in% names(points)) "label" else "ml_class"
+    make_class_lookup(points, class_col = class_col, id_col = "class_id")
+  }
   lookup_path <- file.path(out_dir, "class_lookup.csv")
   readr::write_csv(lookup, lookup_path)
   paths$class_lookup <- lookup_path
@@ -314,20 +420,31 @@ write_ml_points_csv <- function(points, out_dir) {
 
 #' Create sparse semantic segmentation masks from point labels
 #'
-#' Writes sparse masks where point neighborhoods contain `class_id` values and
-#' all unlabeled pixels are `ignore_index`. These are weak labels, not dense
-#' human-annotated segmentation masks.
+#' Writes 8-bit PNG masks where pixels near each point contain that point's
+#' `class_id` and all other pixels are `ignore_index`. These are weak labels,
+#' not dense human-annotated segmentation masks.
+#'
+#' Each pixel within `radius` of one or more points takes the class of the
+#' nearest point, so the mask does not depend on row order. The manifest
+#' records `n_conflict_pixels`, the number of pixels within reach of points
+#' with different classes; a large value means `radius` is too big for the
+#' point spacing.
 #'
 #' @param points A tidy point table.
 #' @param image_root Image root used to match images when needed.
 #' @param out_dir Output directory.
 #' @param radius Disk radius in pixels around each point.
-#' @param ignore_index Pixel value for unlabeled pixels.
-#' @param background_index Reserved background value. Included for downstream
-#'   schemas; unlabeled pixels still default to `ignore_index`.
+#' @param ignore_index Pixel value for unlabeled pixels (0 to 255). It must not
+#'   equal any class ID.
+#' @param background_index Optional value reserved for a background class in
+#'   downstream schemas. Sparse masks never write it; when supplied it is
+#'   checked against class IDs and recorded in the manifest. The default
+#'   `NULL` reserves nothing, because class IDs from crosswalks usually start at
+#'   0.
 #' @param class_col Label column used to assign `class_id` values when they are
 #'   missing. Defaults to `ml_class`, with automatic fallback to raw CPCe labels
 #'   for bare workflows without a crosswalk.
+#' @param class_lookup Optional fixed class lookup; see [make_ml_points()].
 #'
 #' @return A mask manifest tibble.
 #' @export
@@ -348,15 +465,41 @@ make_sparse_masks <- function(points,
                               out_dir,
                               radius = 3,
                               ignore_index = 255,
-                              background_index = 0,
-                              class_col = "ml_class") {
+                              background_index = NULL,
+                              class_col = "ml_class",
+                              class_lookup = NULL) {
   points <- tibble::as_tibble(points)
   if (!"image_path" %in% names(points) || all(is.na(points$image_path))) {
     points <- match_images(points, image_root = image_root)
   }
   class_col <- pc_resolve_label_col(points, preferred = class_col, arg = "class_col")
-  points <- pc_add_class_ids(points, class_col = class_col, id_col = "class_id")
+  points <- pc_add_class_ids(points, class_col = class_col, id_col = "class_id", class_lookup = class_lookup)
   pc_require_columns(points, c("image_path", "image_id", "x_px", "y_px", "class_id"), "points")
+
+  ignore_index <- as.integer(ignore_index)
+  if (length(ignore_index) != 1L || is.na(ignore_index) || ignore_index < 0L || ignore_index > 255L) {
+    cli::cli_abort("{.arg ignore_index} must be a single integer from 0 to 255.")
+  }
+  ids <- sort(unique(stats::na.omit(points$class_id)))
+  bad_ids <- ids[ids < 0L | ids > 255L]
+  if (length(bad_ids) > 0L) {
+    cli::cli_abort("8-bit PNG masks need class IDs from 0 to 255; found {.val {bad_ids}}.")
+  }
+  if (ignore_index %in% ids) {
+    cli::cli_abort(c(
+      "{.arg ignore_index} ({ignore_index}) is also a class ID.",
+      "i" = "Choose another {.arg ignore_index} or renumber the classes."
+    ))
+  }
+  if (!is.null(background_index)) {
+    background_index <- as.integer(background_index)
+    if (background_index %in% ids) {
+      cli::cli_abort(c(
+        "{.arg background_index} ({background_index}) is also a class ID.",
+        "i" = "Use {.code background_index = NULL} (sparse masks have no background) or renumber the classes."
+      ))
+    }
+  }
 
   mask_dir <- file.path(out_dir, "masks")
   dir.create(mask_dir, recursive = TRUE, showWarnings = FALSE)
@@ -374,35 +517,34 @@ make_sparse_masks <- function(points,
       }
 
       mask <- matrix(
-        as.integer(ignore_index),
+        ignore_index,
         nrow = info$image_height[1],
         ncol = info$image_width[1]
       )
-
-      for (i in seq_len(nrow(df))) {
-        mask <- pc_draw_disk(
-          mask = mask,
-          cx = df$x_px[i],
-          cy = df$y_px[i],
-          radius = radius,
-          value = df$class_id[i]
-        )
-      }
+      painted <- pc_paint_disks(
+        mask,
+        x0 = as.integer(df$x_px),
+        y0 = as.integer(df$y_px),
+        class_id = df$class_id,
+        radius = radius
+      )
 
       mask_file <- file.path(mask_dir, paste0(pc_safe_slug(df$image_id[1]), "_mask.png"))
       mask_file <- pc_make_unique_file(mask_file)
-      pc_write_png_mask(mask, mask_file)
+      pc_write_png_mask(painted$mask, mask_file)
 
       tibble::tibble(
         image_path = pc_normalize_path(image_path, must_work = TRUE),
-        image_id = df$image_id[1],
+        image_id = as.character(df$image_id[1]),
         mask_path = pc_normalize_path(mask_file, must_work = TRUE),
         image_width = info$image_width[1],
         image_height = info$image_height[1],
         n_points = nrow(df),
+        n_conflict_pixels = painted$n_conflict_pixels,
         radius = radius,
-        ignore_index = as.integer(ignore_index),
-        background_index = as.integer(background_index)
+        ignore_index = ignore_index,
+        background_index = if (is.null(background_index)) NA_integer_ else background_index,
+        split = if ("split" %in% names(df)) as.character(df$split[1]) else NA_character_
       )
     })
 
@@ -411,12 +553,18 @@ make_sparse_masks <- function(points,
   manifest
 }
 
-#' Export point labels in a simple CoralNet-style CSV
+#' Export point labels in CoralNet's annotation CSV format
 #'
-#' This helper writes local point labels only. It does not connect to CoralNet.
+#' Writes a CSV with CoralNet's annotation-upload columns `Name`, `Row`,
+#' `Column`, and `Label`. Rows and columns are 0-based pixel positions in the
+#' image, matching CoralNet. This helper only writes a local file; it does not
+#' connect to CoralNet. Every label must exist (as a short code) in the
+#' CoralNet source's labelset, so `class_col` usually should be `"raw_code"`.
 #'
 #' @param points A tidy point table.
 #' @param out_dir Output directory.
+#' @param class_col Label column written to `Label`. Defaults to the raw CPCe
+#'   code.
 #'
 #' @return Path to the written CSV.
 #' @export
@@ -427,17 +575,30 @@ make_sparse_masks <- function(points,
 #'   read_cpce_file(cpc),
 #'   file.path(tempdir(), "pointcoral-coralnet-example")
 #' )
-export_coralnet_points <- function(points, out_dir) {
+export_coralnet_points <- function(points, out_dir, class_col = "raw_code") {
   dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
-  ml <- make_ml_points(points)
-  out <- ml |>
-    dplyr::transmute(
-      image_name = basename(.data$image_path),
-      row = .data$y_px,
-      column = .data$x_px,
-      label = .data$label,
-      point_id = .data$point_id
-    )
+  points <- tibble::as_tibble(points)
+  class_col <- pc_resolve_label_col(points, preferred = class_col, arg = "class_col")
+  pc_require_columns(points, c("x_px", "y_px"), "points")
+
+  name <- if (pc_col_has_values(points, "image_file")) {
+    basename(as.character(points$image_file))
+  } else {
+    basename(as.character(points$image_path))
+  }
+
+  out <- tibble::tibble(
+    Name = name,
+    Row = as.integer(points$y_px),
+    Column = as.integer(points$x_px),
+    Label = as.character(points[[class_col]])
+  )
+  dropped <- is.na(out$Name) | is.na(out$Row) | is.na(out$Column) | is.na(out$Label) | out$Label == ""
+  if (any(dropped)) {
+    cli::cli_warn("Dropped {sum(dropped)} point{?s} without an image name, pixel position, or label.")
+    out <- out[!dropped, , drop = FALSE]
+  }
+
   path <- file.path(out_dir, "coralnet_points.csv")
   readr::write_csv(out, path)
   path
@@ -452,6 +613,8 @@ export_coralnet_points <- function(points, out_dir) {
 #' @param image_root Image root.
 #' @param out_dir Output directory.
 #' @param patch_size Patch size in pixels.
+#' @param class_col Class column used for folder names.
+#' @param class_lookup Optional fixed class lookup; see [make_ml_points()].
 #'
 #' @return A patch manifest tibble.
 #' @export
@@ -465,14 +628,20 @@ export_coralnet_points <- function(points, out_dir) {
 #'   out_dir = file.path(tempdir(), "pointcoral-yolo-example"),
 #'   patch_size = 64
 #' )
-export_yolo_classification <- function(points, image_root, out_dir, patch_size = 224) {
+export_yolo_classification <- function(points,
+                                       image_root,
+                                       out_dir,
+                                       patch_size = 224,
+                                       class_col = "ml_class",
+                                       class_lookup = NULL) {
   extract_point_patches(
     points = points,
     image_root = image_root,
     out_dir = out_dir,
     patch_size = patch_size,
-    class_col = "ml_class",
-    edge = "skip"
+    class_col = class_col,
+    edge = "skip",
+    class_lookup = class_lookup
   )
 }
 
@@ -485,6 +654,8 @@ export_yolo_classification <- function(points, image_root, out_dir, patch_size =
 #' @param image_root Image root.
 #' @param out_dir Output directory.
 #' @param radius Point disk radius.
+#' @param class_col Label column used for class IDs.
+#' @param class_lookup Optional fixed class lookup; see [make_ml_points()].
 #'
 #' @return A mask manifest tibble.
 #' @export
@@ -498,11 +669,18 @@ export_yolo_classification <- function(points, image_root, out_dir, patch_size =
 #'   out_dir = file.path(tempdir(), "pointcoral-segformer-example"),
 #'   radius = 2
 #' )
-export_segformer_sparse <- function(points, image_root, out_dir, radius = 3) {
+export_segformer_sparse <- function(points,
+                                    image_root,
+                                    out_dir,
+                                    radius = 3,
+                                    class_col = "ml_class",
+                                    class_lookup = NULL) {
   make_sparse_masks(
     points = points,
     image_root = image_root,
     out_dir = out_dir,
-    radius = radius
+    radius = radius,
+    class_col = class_col,
+    class_lookup = class_lookup
   )
 }

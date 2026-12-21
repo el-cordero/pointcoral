@@ -1,7 +1,16 @@
 #' Convert CPCe coordinates to image pixel coordinates
 #'
-#' Converts point coordinates from the CPCe coordinate space to actual image
-#' pixels by proportional scaling. Original CPCe coordinates are preserved.
+#' Converts point coordinates from the CPCe coordinate space to pixel indices
+#' in the matched image by proportional scaling. Original CPCe coordinates are
+#' preserved.
+#'
+#' @section Pixel convention:
+#' `x_px` and `y_px` are **0-based pixel indices**: column 0 is the left edge,
+#' row 0 is the top edge, and valid values run from 0 to `image_width - 1` and
+#' 0 to `image_height - 1`. This is the convention used by CoralNet, `magick`
+#' crop offsets, and most Python imaging libraries. A point is assigned to the
+#' pixel that contains it (`floor()` of the scaled position); a point lying
+#' exactly on the right or bottom border is assigned to the last pixel.
 #'
 #' @param points A data frame with `cpce_x` and `cpce_y` columns.
 #' @param cpce_width,cpce_height CPCe coordinate-space width and height. If
@@ -55,13 +64,13 @@ convert_cpce_coords <- function(points,
     !is.na(cpce_height) &
     !is.na(image_width) &
     !is.na(image_height) &
-    cpce_width != 0 &
-    cpce_height != 0
+    cpce_width > 0 &
+    cpce_height > 0
 
   x_px <- rep(NA_integer_, n)
   y_px <- rep(NA_integer_, n)
-  x_px[ok] <- as.integer(round(points$cpce_x[ok] / cpce_width[ok] * image_width[ok]))
-  y_px[ok] <- as.integer(round(points$cpce_y[ok] / cpce_height[ok] * image_height[ok]))
+  x_px[ok] <- pc_pixel_index(points$cpce_x[ok] / cpce_width[ok] * image_width[ok], image_width[ok])
+  y_px[ok] <- pc_pixel_index(points$cpce_y[ok] / cpce_height[ok] * image_height[ok], image_height[ok])
 
   points$x_px <- x_px
   points$y_px <- y_px
@@ -70,35 +79,62 @@ convert_cpce_coords <- function(points,
 
 #' Read one CPCe `.cpc` file
 #'
-#' Reads the tested text `.cpc` format used by the bundled examples: header row,
-#' four ROI vertices, point count, point coordinate rows, and point label rows.
-#' If an image with the same basename is present next to the `.cpc` file, image
-#' dimensions are read and `x_px`/`y_px` are calculated.
+#' Reads the text `.cpc` format written by CPCe: a header row (code file,
+#' image path, coordinate-space width and height, and two further values), four
+#' annotation-area (ROI) vertices, the point count, point coordinate rows, and
+#' point label rows. If an image with the same basename is present next to the
+#' `.cpc` file, image dimensions are read and `x_px`/`y_px` are calculated.
+#'
+#' @section Coordinate space:
+#' CPCe stores point positions in its own units (15 units per pixel of the
+#' image that was annotated). The header width and height describe the whole
+#' image in those units, so they are the correct reference for scaling to the
+#' matched image, even if that image has since been resized. The ROI vertices
+#' only describe the annotation border, which can be smaller than the image.
+#' `scale_by = "roi"` reproduces the pointcoral 0.1.0 behaviour and should only
+#' be used to replicate old outputs.
+#'
+#' @section Labels:
+#' Label rows are matched to coordinate rows by position, as CPCe writes them,
+#' so a non-numeric point name in the label row cannot break the join. The
+#' point name written by CPCe is kept in `cpce_point_label`.
+#'
+#' @section Sampling structure:
+#' `.cpc` files do not record transects. `transect` is left missing (it was set
+#' to the image ID in pointcoral 0.1.0) and `site` and `depth_m` are filled only
+#' when the stored image path contains a folder such as `.../<site>/48 meters/`.
+#' Use [add_image_metadata()] to supply the real structure.
 #'
 #' @param path Path to a `.cpc` file.
+#' @param scale_by `"header"` (default) scales by the CPCe header width and
+#'   height; `"roi"` scales by the maximum ROI vertex.
 #'
-#' @return A tidy point table.
+#' @return A tidy point table. `inside_roi` flags points inside the annotation
+#'   border.
 #' @export
 #'
 #' @examples
 #' cpc <- system.file("extdata", "HIW_158_W_U-1.cpc", package = "pointcoral")
 #' pts <- read_cpce_file(cpc)
 #' dplyr::glimpse(pts)
-read_cpce_file <- function(path) {
+read_cpce_file <- function(path, scale_by = c("header", "roi")) {
+  scale_by <- match.arg(scale_by)
   if (!file.exists(path)) {
     cli::cli_abort("CPCe file does not exist: {.file {path}}")
   }
 
   lines <- readLines(path, warn = FALSE)
+  lines <- sub("\r$", "", lines)
   if (length(lines) < 7L) {
     cli::cli_abort("CPCe file is too short to parse: {.file {path}}")
   }
 
   header <- pc_parse_csv_line(lines[1])
-  codefile_path <- header[1] %||% NA_character_
-  image_path_cpce <- header[2] %||% NA_character_
-  cpce_header_width <- suppressWarnings(as.numeric(header[3]))
-  cpce_header_height <- suppressWarnings(as.numeric(header[4]))
+  codefile_path <- pc_or(header[1], NA_character_)
+  image_path_cpce <- pc_or(header[2], NA_character_)
+  header_num <- suppressWarnings(as.numeric(header[3:6]))
+  cpce_header_width <- header_num[1]
+  cpce_header_height <- header_num[2]
 
   roi <- purrr::map_dfr(seq_len(4), function(i) {
     vals <- strsplit(lines[i + 1L], ",", fixed = TRUE)[[1]]
@@ -109,7 +145,7 @@ read_cpce_file <- function(path) {
     )
   })
 
-  n_points <- suppressWarnings(as.integer(lines[6]))
+  n_points <- suppressWarnings(as.integer(trimws(lines[6])))
   if (is.na(n_points) || n_points < 1L) {
     cli::cli_abort("Could not parse point count in {.file {path}}.")
   }
@@ -122,73 +158,80 @@ read_cpce_file <- function(path) {
   }
 
   point_lines <- lines[seq.int(7L, 6L + n_points)]
-  points <- purrr::map_dfr(seq_along(point_lines), function(i) {
-    vals <- strsplit(point_lines[i], ",", fixed = TRUE)[[1]]
-    tibble::tibble(
-      point_id = as.integer(i),
-      cpce_x = suppressWarnings(as.numeric(vals[1])),
-      cpce_y = suppressWarnings(as.numeric(vals[2]))
-    )
-  })
+  coords <- strsplit(point_lines, ",", fixed = TRUE)
+  points <- tibble::tibble(
+    point_id = seq_len(n_points),
+    cpce_x = suppressWarnings(as.numeric(vapply(coords, `[`, character(1), 1))),
+    cpce_y = suppressWarnings(as.numeric(vapply(coords, `[`, character(1), 2)))
+  )
 
   label_lines <- lines[seq.int(7L + n_points, 6L + (2L * n_points))]
   labels <- purrr::map_dfr(label_lines, function(line) {
     vals <- pc_parse_csv_line(line)
-    # TODO: CPCe label rows can contain optional note fields after the label.
-    # The bundled samples use field 2 as the label, field 3 as a note type,
-    # and field 4 as the note value.
+    # CPCe label rows: "<point name>","<code>","Notes","<note text>".
     tibble::tibble(
-      point_id = suppressWarnings(as.integer(vals[1])),
-      raw_code = vals[2] %||% NA_character_,
-      raw_label = vals[2] %||% NA_character_,
-      cpce_note_type = vals[3] %||% NA_character_,
-      notes = vals[4] %||% NA_character_
+      cpce_point_label = pc_or(vals[1], NA_character_),
+      raw_code = pc_or(vals[2], NA_character_),
+      raw_label = pc_or(vals[2], NA_character_),
+      cpce_note_type = pc_or(vals[3], NA_character_),
+      notes = pc_or(vals[4], NA_character_)
     )
   })
+  labels$raw_code[labels$raw_code %in% ""] <- NA_character_
+  labels$raw_label[labels$raw_label %in% ""] <- NA_character_
+  labels$notes[labels$notes %in% ""] <- NA_character_
 
   image_meta <- pc_extract_image_metadata_from_path(image_path_cpce)
   sibling_image <- pc_find_sibling_image(path)
   image_info <- pc_get_image_info(sibling_image)
 
-  # TODO: CPCe header dimensions and ROI extents are both available. The bundled
-  # sample geometry is most consistent with scaling by ROI maxima, so
-  # pointcoral uses that behavior here.
-  cpce_width <- max(roi$roi_x, na.rm = TRUE)
-  cpce_height <- max(roi$roi_y, na.rm = TRUE)
-  if (!is.finite(cpce_width)) cpce_width <- cpce_header_width
-  if (!is.finite(cpce_height)) cpce_height <- cpce_header_height
+  roi_x_max <- suppressWarnings(max(roi$roi_x, na.rm = TRUE))
+  roi_y_max <- suppressWarnings(max(roi$roi_y, na.rm = TRUE))
+  roi_x_min <- suppressWarnings(min(roi$roi_x, na.rm = TRUE))
+  roi_y_min <- suppressWarnings(min(roi$roi_y, na.rm = TRUE))
+  header_ok <- is.finite(cpce_header_width) && is.finite(cpce_header_height) &&
+    cpce_header_width > 0 && cpce_header_height > 0
 
-  out <- points |>
-    dplyr::left_join(labels, by = "point_id") |>
-    dplyr::mutate(
-      project_id = NA_character_,
-      site = image_meta$site[1],
-      transect = image_meta$transect[1],
-      survey_date = as.Date(NA),
-      image_id = image_meta$image_id[1],
-      image_file = image_meta$image_file[1],
-      image_path = image_info$image_path[1],
-      cpce_width = cpce_width,
-      cpce_height = cpce_height,
-      image_width = image_info$image_width[1],
-      image_height = image_info$image_height[1],
-      reviewer = NA_character_,
-      full_label = NA_character_,
-      clean_label = NA_character_,
-      label_class = NA_character_,
-      major_category = NA_character_,
-      ml_class = NA_character_,
-      class_id = NA_integer_,
-      cpc_file = pc_normalize_path(path, must_work = TRUE),
-      codefile_path = codefile_path,
-      cpce_image_path = image_path_cpce,
-      cpce_header_width = cpce_header_width,
-      cpce_header_height = cpce_header_height,
-      roi_x_min = min(roi$roi_x, na.rm = TRUE),
-      roi_x_max = max(roi$roi_x, na.rm = TRUE),
-      roi_y_min = min(roi$roi_y, na.rm = TRUE),
-      roi_y_max = max(roi$roi_y, na.rm = TRUE)
-    )
+  if (identical(scale_by, "header") && header_ok) {
+    cpce_width <- cpce_header_width
+    cpce_height <- cpce_header_height
+    used_scale <- "header"
+  } else {
+    if (identical(scale_by, "header")) {
+      cli::cli_warn("CPCe header dimensions are missing in {.file {path}}; scaling by ROI extent instead.")
+    }
+    cpce_width <- roi_x_max
+    cpce_height <- roi_y_max
+    used_scale <- "roi"
+  }
+
+  out <- dplyr::bind_cols(points, labels)
+  out$project_id <- NA_character_
+  out$site <- image_meta$site[1]
+  out$transect <- NA_character_
+  out$depth_m <- image_meta$depth_m[1]
+  out$survey_date <- as.Date(NA)
+  out$image_id <- image_meta$image_id[1]
+  out$image_file <- image_meta$image_file[1]
+  out$image_path <- image_info$image_path[1]
+  out$cpce_width <- cpce_width
+  out$cpce_height <- cpce_height
+  out$image_width <- image_info$image_width[1]
+  out$image_height <- image_info$image_height[1]
+  out$cpc_file <- pc_normalize_path(path, must_work = TRUE)
+  out$codefile_path <- codefile_path
+  out$cpce_image_path <- image_path_cpce
+  out$cpce_header_width <- cpce_header_width
+  out$cpce_header_height <- cpce_header_height
+  out$cpce_header_field5 <- header_num[3]
+  out$cpce_header_field6 <- header_num[4]
+  out$cpce_scale_by <- used_scale
+  out$roi_x_min <- roi_x_min
+  out$roi_x_max <- roi_x_max
+  out$roi_y_min <- roi_y_min
+  out$roi_y_max <- roi_y_max
+  out$inside_roi <- out$cpce_x >= roi_x_min & out$cpce_x <= roi_x_max &
+    out$cpce_y >= roi_y_min & out$cpce_y <= roi_y_max
 
   if (!is.na(out$image_width[1]) && !is.na(out$image_height[1])) {
     out <- convert_cpce_coords(out)
@@ -198,6 +241,142 @@ read_cpce_file <- function(path) {
   }
 
   pc_complete_point_columns(out)
+}
+
+#' Add site, transect, and other image metadata
+#'
+#' CPCe files do not record sampling structure, so `pointcoral` cannot know
+#' which images belong to the same transect or site. Use this function to add
+#' that structure from a lookup table, from a regular expression applied to the
+#' image ID, or from your own function. Transect- and site-level summaries and
+#' leakage-aware splits depend on these columns being correct.
+#'
+#' Values supplied here replace values already in `points` for the same
+#' columns (for example, a `site` guessed from an old CPCe image path). When
+#' several sources are given they are applied in the order `pattern`, `fn`,
+#' `metadata`, so a lookup table has the final say.
+#'
+#' @param points A pointcoral point table.
+#' @param metadata Optional data frame, or path to a CSV/TSV/XLS/XLSX file,
+#'   with one row per image. It must contain the `by` column plus any metadata
+#'   columns (for example `site`, `transect`, `depth_m`, `survey_date`,
+#'   `reviewer`).
+#' @param pattern Optional regular expression with capture groups, applied to
+#'   the `by` column.
+#' @param fields Names for the capture groups in `pattern`. Use `NA` to skip a
+#'   group.
+#' @param fn Optional function that takes a character vector of `by` values and
+#'   returns a data frame with one row per value.
+#' @param by Column used to match metadata rows; `"image_id"` (default) or
+#'   `"image_file"`.
+#'
+#' @return `points` with metadata columns added or replaced.
+#' @export
+#'
+#' @examples
+#' cpc <- system.file("extdata", "HIW_158_W_U-1.cpc", package = "pointcoral")
+#' pts <- read_cpce_file(cpc)
+#'
+#' # From the image name: "HIW_158_W_U-1" -> transect "HIW_158_W_U", frame "1"
+#' pts <- add_image_metadata(
+#'   pts,
+#'   pattern = "^(.*)-([0-9]+)$",
+#'   fields = c("transect", "frame")
+#' )
+#' unique(pts[c("image_id", "site", "transect", "frame")])
+#'
+#' # From a lookup table
+#' meta <- data.frame(image_id = "HIW_158_W_U-1", site = "Hole in the Wall")
+#' add_image_metadata(pts, metadata = meta)$site[1]
+add_image_metadata <- function(points,
+                               metadata = NULL,
+                               pattern = NULL,
+                               fields = NULL,
+                               fn = NULL,
+                               by = c("image_id", "image_file")) {
+  by <- match.arg(by)
+  points <- tibble::as_tibble(points)
+  pc_require_columns(points, by, "points")
+
+  if (is.null(metadata) && is.null(pattern) && is.null(fn)) {
+    cli::cli_abort("Supply at least one of {.arg metadata}, {.arg pattern}, or {.arg fn}.")
+  }
+
+  keys <- unique(as.character(points[[by]]))
+  keys <- keys[!is.na(keys)]
+
+  replace_cols <- function(points, meta) {
+    meta <- tibble::as_tibble(meta)
+    meta[[by]] <- as.character(meta[[by]])
+    dup <- unique(meta[[by]][duplicated(meta[[by]])])
+    if (length(dup) > 0L) {
+      cli::cli_abort("Metadata has more than one row for {length(dup)} value{?s} of {.field {by}}: {.val {utils::head(dup, 5)}}.")
+    }
+    new_cols <- setdiff(names(meta), by)
+    idx <- match(as.character(points[[by]]), meta[[by]])
+    for (col in new_cols) {
+      vals <- meta[[col]][idx]
+      if (col %in% names(points)) {
+        if (inherits(points[[col]], "Date") && !inherits(vals, "Date")) {
+          vals <- as.Date(vals)
+        } else if (is.character(points[[col]])) {
+          vals <- as.character(vals)
+        } else if (is.numeric(points[[col]]) && !is.numeric(vals)) {
+          vals <- suppressWarnings(as.numeric(vals))
+        }
+        points[[col]] <- dplyr::coalesce(vals, points[[col]])
+      } else {
+        points[[col]] <- vals
+      }
+    }
+    points
+  }
+
+  if (!is.null(pattern)) {
+    if (is.null(fields)) {
+      cli::cli_abort("{.arg fields} must name the capture groups in {.arg pattern}.")
+    }
+    m <- stringr::str_match(keys, pattern)
+    if (ncol(m) - 1L != length(fields)) {
+      cli::cli_abort("{.arg pattern} has {ncol(m) - 1L} capture group{?s} but {.arg fields} has {length(fields)} name{?s}.")
+    }
+    no_match <- keys[is.na(m[, 1])]
+    if (length(no_match) > 0L) {
+      cli::cli_warn("{length(no_match)} value{?s} of {.field {by}} did not match {.arg pattern}: {.val {utils::head(no_match, 5)}}")
+    }
+    meta <- tibble::tibble(.key = keys)
+    names(meta) <- by
+    for (j in seq_along(fields)) {
+      if (!is.na(fields[j]) && nzchar(fields[j])) {
+        meta[[fields[j]]] <- m[, j + 1L]
+      }
+    }
+    points <- replace_cols(points, meta)
+  }
+
+  if (!is.null(fn)) {
+    meta <- tibble::as_tibble(fn(keys))
+    if (nrow(meta) != length(keys)) {
+      cli::cli_abort("{.arg fn} must return one row per {.field {by}} value.")
+    }
+    if (!by %in% names(meta)) meta[[by]] <- keys
+    points <- replace_cols(points, meta)
+  }
+
+  if (!is.null(metadata)) {
+    if (is.character(metadata) && length(metadata) == 1L) {
+      metadata <- pc_read_table(metadata)
+    }
+    metadata <- tibble::as_tibble(metadata)
+    pc_require_columns(metadata, by, "metadata")
+    missing_keys <- setdiff(keys, as.character(metadata[[by]]))
+    if (length(missing_keys) > 0L) {
+      cli::cli_warn("{length(missing_keys)} image{?s} ha{?s/ve} no row in {.arg metadata}: {.val {utils::head(missing_keys, 5)}}")
+    }
+    points <- replace_cols(points, metadata)
+  }
+
+  pc_complete_point_columns(points)
 }
 
 pc_default_crosswalk <- function() {
@@ -326,7 +505,7 @@ read_cpce_output_raw_tabs <- function(path,
     dplyr::distinct(.data$raw_data, .keep_all = TRUE)
 
   purrr::map_dfr(raw_sheets, function(sheet) {
-    dat <- readxl::read_excel(path, sheet = sheet, col_names = TRUE, .name_repair = "minimal")
+    dat <- readxl::read_excel(path, sheet = sheet, col_names = TRUE, .name_repair = "minimal", na = "")
     blank_names <- is.na(names(dat)) | names(dat) == ""
     names(dat)[blank_names] <- paste0("column_", which(blank_names))
     dat <- janitor::clean_names(tibble::as_tibble(dat, .name_repair = "minimal"))
@@ -382,6 +561,10 @@ read_cpce_output_raw_tabs <- function(path,
 #' workbooks are not fully translated yet because representative workbook
 #' fixtures are not bundled with the package.
 #'
+#' Pixel columns found in the file (`x_px`, `y_px`, or synonyms such as
+#' CoralNet's `Column` and `Row`) are assumed to already use pointcoral's
+#' 0-based convention; see [convert_cpce_coords()].
+#'
 #' @param path Path to a CSV, TSV, XLS, or XLSX export.
 #'
 #' @return A tidy point table when point-like columns are present.
@@ -394,7 +577,7 @@ read_cpce_output_raw_tabs <- function(path,
 #' readr::write_csv(pts[, c("image_file", "point_id", "x_px", "y_px", "raw_label")], tmp)
 #' read_cpce_export(tmp)
 read_cpce_export <- function(path) {
-  dat <- pc_read_table(path)
+  dat <- pc_read_table(path, na = "")
 
   copy_first <- function(df, target, candidates) {
     if (target %in% names(df)) {
@@ -409,12 +592,12 @@ read_cpce_export <- function(path) {
 
   dat <- dat |>
     copy_first("point_id", c("point", "point_number", "point_no", "id")) |>
-    copy_first("image_file", c("image", "photo", "filename", "file", "image_name")) |>
+    copy_first("image_file", c("image", "photo", "filename", "file", "image_name", "name")) |>
     copy_first("image_path", c("path", "photo_path", "image_full_path")) |>
-    copy_first("cpce_x", c("x_cpce", "x", "x_coord", "x_coordinate", "column")) |>
-    copy_first("cpce_y", c("y_cpce", "y", "y_coord", "y_coordinate", "row")) |>
-    copy_first("x_px", c("x_pixel", "x_img", "pixel_x")) |>
-    copy_first("y_px", c("y_pixel", "y_img", "pixel_y")) |>
+    copy_first("cpce_x", c("x_cpce", "x", "x_coord", "x_coordinate")) |>
+    copy_first("cpce_y", c("y_cpce", "y", "y_coord", "y_coordinate")) |>
+    copy_first("x_px", c("x_pixel", "x_img", "pixel_x", "column")) |>
+    copy_first("y_px", c("y_pixel", "y_img", "pixel_y", "row")) |>
     copy_first("raw_code", c("code", "cpce_code", "label_code")) |>
     copy_first("raw_label", c("label", "class", "category", "benthic_label", "label_original")) |>
     copy_first("site", c("location", "site_name")) |>
@@ -446,7 +629,7 @@ read_cpce_export <- function(path) {
     dat$image_file <- basename(dat$image_path)
   }
   if (!"image_id" %in% names(dat) && "image_file" %in% names(dat)) {
-    dat$image_id <- tools::file_path_sans_ext(basename(dat$image_file))
+    dat$image_id <- tools::file_path_sans_ext(basename(as.character(dat$image_file)))
   }
 
   numeric_cols <- intersect(
@@ -457,8 +640,12 @@ read_cpce_export <- function(path) {
     names(dat)
   )
   dat[numeric_cols] <- lapply(dat[numeric_cols], function(x) suppressWarnings(as.numeric(x)))
-  if ("point_id" %in% names(dat)) dat$point_id <- as.integer(dat$point_id)
-  if ("class_id" %in% names(dat)) dat$class_id <- as.integer(dat$class_id)
+  for (col in intersect(c("point_id", "class_id", "x_px", "y_px", "image_width", "image_height"), names(dat))) {
+    dat[[col]] <- as.integer(dat[[col]])
+  }
+  for (col in intersect(c("raw_code", "raw_label", "image_file", "image_id"), names(dat))) {
+    dat[[col]] <- as.character(dat[[col]])
+  }
 
   if (pc_has_columns(dat, c("cpce_x", "cpce_y", "cpce_width", "cpce_height", "image_width", "image_height")) &&
     !pc_has_columns(dat, c("x_px", "y_px"))) {
@@ -475,9 +662,18 @@ read_cpce_export <- function(path) {
 #' are parsed with [read_cpce_file()]. CSV/TSV/XLS/XLSX files are attempted with
 #' [read_cpce_export()].
 #'
+#' Files written by pointcoral itself are never imported: folders containing
+#' the `.pointcoral_output` marker written by [write_pointcoral_dataset()] are
+#' skipped, as are files with pointcoral output names (for example
+#' `points_clean.csv` or `labels_train.csv`) and crosswalk, lookup, or metadata
+#' tables.
+#'
 #' @param path Folder containing CPCe files/exports.
 #' @param image_root Optional image root used to match image paths after import.
 #' @param recursive Whether to search recursively.
+#' @param exclude Optional regular expression; files whose path matches it are
+#'   skipped.
+#' @param scale_by Passed to [read_cpce_file()].
 #'
 #' @return A combined tidy point table.
 #' @export
@@ -485,14 +681,23 @@ read_cpce_export <- function(path) {
 #' @examples
 #' example_dir <- system.file("extdata", package = "pointcoral")
 #' read_cpce_folder(example_dir, image_root = example_dir, recursive = FALSE)
-read_cpce_folder <- function(path, image_root = NULL, recursive = TRUE) {
+read_cpce_folder <- function(path,
+                             image_root = NULL,
+                             recursive = TRUE,
+                             exclude = NULL,
+                             scale_by = c("header", "roi")) {
+  scale_by <- match.arg(scale_by)
   if (!dir.exists(path)) {
     cli::cli_abort("CPCe folder does not exist: {.file {path}}")
   }
 
-  files <- fs::dir_ls(path, recurse = recursive, type = "file")
+  files <- pc_list_input_files(path, recursive = recursive)
   supported <- files[tolower(tools::file_ext(files)) %in% c("cpc", "csv", "tsv", "txt", "xls", "xlsx")]
-  supported <- supported[!grepl("crosswalk|class_lookup|lookup", basename(supported), ignore.case = TRUE)]
+  supported <- supported[!grepl("crosswalk|class_lookup|lookup|metadata", basename(supported), ignore.case = TRUE)]
+  supported <- supported[!grepl(pc_output_file_pattern, basename(supported), ignore.case = TRUE)]
+  if (!is.null(exclude)) {
+    supported <- supported[!grepl(exclude, supported)]
+  }
   raw_tab_workbook <- vapply(supported, pc_is_raw_tab_workbook, logical(1))
   supported <- supported[!raw_tab_workbook]
 
@@ -508,7 +713,7 @@ read_cpce_folder <- function(path, image_root = NULL, recursive = TRUE) {
       {
         ext <- tolower(tools::file_ext(file))
         if (identical(ext, "cpc")) {
-          read_cpce_file(file)
+          read_cpce_file(file, scale_by = scale_by)
         } else {
           read_cpce_export(file)
         }
@@ -532,11 +737,27 @@ read_cpce_folder <- function(path, image_root = NULL, recursive = TRUE) {
   points
 }
 
+# List files under `path`, skipping folders that pointcoral wrote.
+pc_list_input_files <- function(path, recursive = TRUE) {
+  if (file.exists(file.path(path, pc_output_marker))) {
+    return(character())
+  }
+  entries <- fs::dir_ls(path, recurse = FALSE, all = FALSE)
+  is_dir <- fs::is_dir(entries)
+  files <- as.character(entries[!is_dir])
+  if (isTRUE(recursive)) {
+    for (d in as.character(entries[is_dir])) {
+      files <- c(files, pc_list_input_files(d, recursive = TRUE))
+    }
+  }
+  files
+}
+
 #' Match CPCe point rows to image files
 #'
 #' Matches `image_file` values in a point table to files under `image_root`.
-#' Image dimensions are filled in, and pixel coordinates are calculated when
-#' CPCe and image dimensions are available.
+#' Image dimensions are filled in, and pixel coordinates are recalculated from
+#' the CPCe coordinates whenever CPCe and image dimensions are available.
 #'
 #' @param points A pointcoral point table.
 #' @param image_root Root folder containing images.
@@ -612,6 +833,10 @@ match_images <- function(points, image_root, image_col = "image_file") {
     dplyr::pull(.data$image_path) |>
     purrr::map_dfr(pc_get_image_info)
 
+  if (nrow(info) == 0L) {
+    info <- tibble::tibble(image_path = character(), image_width = integer(), image_height = integer())
+  }
+
   matched <- matched |>
     dplyr::select(-dplyr::all_of("image_path_new")) |>
     dplyr::left_join(
@@ -624,24 +849,22 @@ match_images <- function(points, image_root, image_col = "image_file") {
       by = c("image_path" = "image_path_info")
     ) |>
     dplyr::mutate(
-      image_width = dplyr::coalesce(.data$image_width, .data$image_width_new),
-      image_height = dplyr::coalesce(.data$image_height, .data$image_height_new)
+      image_width = dplyr::coalesce(.data$image_width_new, as.integer(.data$image_width)),
+      image_height = dplyr::coalesce(.data$image_height_new, as.integer(.data$image_height))
     ) |>
     dplyr::select(-dplyr::all_of(c("image_width_new", "image_height_new", "image_file_match")))
 
   can_convert <- pc_has_columns(matched, c("cpce_x", "cpce_y", "cpce_width", "cpce_height", "image_width", "image_height"))
-  if (can_convert && (!"x_px" %in% names(matched) || all(is.na(matched$x_px)))) {
-    matched <- convert_cpce_coords(matched)
-  } else if (can_convert) {
-    needs <- is.na(matched$x_px) | is.na(matched$y_px)
+  if (can_convert) {
     converted <- convert_cpce_coords(matched)
-    matched$x_px[needs] <- converted$x_px[needs]
-    matched$y_px[needs] <- converted$y_px[needs]
+    has_cpce <- !is.na(converted$x_px) & !is.na(converted$y_px)
+    if (!"x_px" %in% names(matched)) matched$x_px <- NA_integer_
+    if (!"y_px" %in% names(matched)) matched$y_px <- NA_integer_
+    # CPCe coordinates are the source record, so pixel indices are always
+    # recomputed from them for the matched image when possible.
+    matched$x_px[has_cpce] <- converted$x_px[has_cpce]
+    matched$y_px[has_cpce] <- converted$y_px[has_cpce]
   }
 
   pc_complete_point_columns(matched)
-}
-
-`%||%` <- function(x, y) {
-  if (length(x) == 0 || is.na(x)) y else x
 }

@@ -25,9 +25,20 @@ the function uses \code{points$image_width} and \code{points$image_height}.}
 A tibble with updated \code{x_px} and \code{y_px} columns.
 }
 \description{
-Converts point coordinates from the CPCe coordinate space to actual image
-pixels by proportional scaling. Original CPCe coordinates are preserved.
+Converts point coordinates from the CPCe coordinate space to pixel indices
+in the matched image by proportional scaling. Original CPCe coordinates are
+preserved.
 }
+\section{Pixel convention}{
+
+\code{x_px} and \code{y_px} are \strong{0-based pixel indices}: column 0 is the left edge,
+row 0 is the top edge, and valid values run from 0 to \code{image_width - 1} and
+0 to \code{image_height - 1}. This is the convention used by CoralNet, \code{magick}
+crop offsets, and most Python imaging libraries. A point is assigned to the
+pixel that contains it (\code{floor()} of the scaled position); a point lying
+exactly on the right or bottom border is assigned to the last pixel.
+}
+
 \examples{
 pts <- tibble::tibble(cpce_x = c(0, 50, 100), cpce_y = c(0, 25, 50))
 convert_cpce_coords(pts, 100, 50, 1000, 500)

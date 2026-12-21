@@ -4,7 +4,13 @@
 \alias{read_cpce_folder}
 \title{Read CPCe files and exports from a folder}
 \usage{
-read_cpce_folder(path, image_root = NULL, recursive = TRUE)
+read_cpce_folder(
+  path,
+  image_root = NULL,
+  recursive = TRUE,
+  exclude = NULL,
+  scale_by = c("header", "roi")
+)
 }
 \arguments{
 \item{path}{Folder containing CPCe files/exports.}
@@ -12,6 +18,11 @@ read_cpce_folder(path, image_root = NULL, recursive = TRUE)
 \item{image_root}{Optional image root used to match image paths after import.}
 
 \item{recursive}{Whether to search recursively.}
+
+\item{exclude}{Optional regular expression; files whose path matches it are
+skipped.}
+
+\item{scale_by}{Passed to \code{\link[=read_cpce_file]{read_cpce_file()}}.}
 }
 \value{
 A combined tidy point table.
@@ -20,6 +31,13 @@ A combined tidy point table.
 Recursively reads supported CPCe-related files from a folder. \code{.cpc} files
 are parsed with \code{\link[=read_cpce_file]{read_cpce_file()}}. CSV/TSV/XLS/XLSX files are attempted with
 \code{\link[=read_cpce_export]{read_cpce_export()}}.
+}
+\details{
+Files written by pointcoral itself are never imported: folders containing
+the \code{.pointcoral_output} marker written by \code{\link[=write_pointcoral_dataset]{write_pointcoral_dataset()}} are
+skipped, as are files with pointcoral output names (for example
+\code{points_clean.csv} or \code{labels_train.csv}) and crosswalk, lookup, or metadata
+tables.
 }
 \examples{
 example_dir <- system.file("extdata", package = "pointcoral")

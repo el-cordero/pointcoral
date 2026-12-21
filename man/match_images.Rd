@@ -18,8 +18,8 @@ A point table with \code{image_path}, \code{image_width}, and \code{image_height
 }
 \description{
 Matches \code{image_file} values in a point table to files under \code{image_root}.
-Image dimensions are filled in, and pixel coordinates are calculated when
-CPCe and image dimensions are available.
+Image dimensions are filled in, and pixel coordinates are recalculated from
+the CPCe coordinates whenever CPCe and image dimensions are available.
 }
 \examples{
 example_dir <- system.file("extdata", package = "pointcoral")

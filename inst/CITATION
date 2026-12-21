@@ -1,15 +1,39 @@
-citHeader("To cite pointcoral in publications, use:")
+citHeader("Please cite the package and the article:")
 
 bibentry(
   bibtype = "Manual",
   title = "pointcoral: Local Point-Count Processing for Coral Photoquadrats",
   author = person("Elvin", "Cordero"),
   year = "2026",
-  note = "R package version 0.1.0",
+  note = paste("R package version", meta$Version),
   doi = "10.32614/CRAN.package.pointcoral",
-  url = "https://el-cordero.github.io/pointcoral/"
+  url = "https://el-cordero.github.io/pointcoral/",
+  textVersion = paste0(
+    "Cordero, E. (2026). pointcoral: Local Point-Count Processing for Coral ",
+    "Photoquadrats. R package version ", meta$Version, ". ",
+    "doi:10.32614/CRAN.package.pointcoral"
+  )
+)
+
+bibentry(
+  bibtype = "Article",
+  title = "Dense Benthic Maps of Mesophotic Coral Ecosystems from Legacy Point Counts Using DINO Vision Transformer Features",
+  author = c(person("Elvin", "Cordero"), person(c("Clark", "E."), "Sherman")),
+  journal = "Journal of Marine Science and Engineering",
+  year = "2026",
+  volume = "14",
+  number = "23",
+  pages = "2318",
+  doi = "10.3390/jmse14232318",
+  url = "https://www.mdpi.com/2077-1312/14/23/2318",
+  textVersion = paste0(
+    "Cordero, E., & Sherman, C. E. (2026). Dense Benthic Maps of Mesophotic ",
+    "Coral Ecosystems from Legacy Point Counts Using DINO Vision Transformer ",
+    "Features. Journal of Marine Science and Engineering, 14(23), 2318. ",
+    "doi:10.3390/jmse14232318"
+  )
 )
 
 citFooter(
-  "When CPCe software or its random point-count method is used, also cite Kohler and Gill (2006), doi:10.1016/j.cageo.2005.11.009."
+  "If you used CPCe to annotate the images, also cite Kohler and Gill (2006), doi:10.1016/j.cageo.2005.11.009."
 )

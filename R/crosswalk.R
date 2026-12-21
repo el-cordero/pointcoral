@@ -151,6 +151,13 @@ standardize_labels <- function(points,
   pc_require_columns(points, join_cols$points, "points")
   pc_require_columns(crosswalk, join_cols$crosswalk, "crosswalk")
 
+  # Keys are compared as text with surrounding whitespace removed, so "SPO "
+  # in a CPCe file still matches "SPO" in the crosswalk. Case is preserved
+  # because CPCe codes are case-sensitive.
+  for (col in join_cols$crosswalk) {
+    crosswalk[[col]] <- trimws(as.character(crosswalk[[col]]))
+  }
+
   dup <- crosswalk |>
     dplyr::count(dplyr::across(dplyr::all_of(join_cols$crosswalk)), name = ".pc_n") |>
     dplyr::filter(.data$.pc_n > 1)
@@ -163,12 +170,18 @@ standardize_labels <- function(points,
       dplyr::distinct(dplyr::across(dplyr::all_of(join_cols$crosswalk)), .keep_all = TRUE)
   }
 
+  key_names <- paste0(".pc_key_", seq_along(join_cols$points))
+  for (i in seq_along(key_names)) {
+    points[[key_names[i]]] <- trimws(as.character(points[[join_cols$points[i]]]))
+  }
+
   mapping_cols <- setdiff(names(crosswalk), join_cols$crosswalk)
   xwalk <- crosswalk
   names(xwalk)[match(mapping_cols, names(xwalk))] <- paste0(".pc_xwalk_", mapping_cols)
+  names(xwalk)[match(join_cols$crosswalk, names(xwalk))] <- key_names
   xwalk$.pc_has_crosswalk <- TRUE
 
-  joined <- dplyr::left_join(points, xwalk, by = by)
+  joined <- dplyr::left_join(points, xwalk, by = key_names)
   unmapped <- is.na(joined$.pc_has_crosswalk)
   n_unmapped <- sum(unmapped)
 
@@ -216,7 +229,7 @@ standardize_labels <- function(points,
     }
   }
 
-  drop_cols <- grep("^\\.pc_xwalk_|^\\.pc_has_crosswalk$", names(joined), value = TRUE)
+  drop_cols <- grep("^\\.pc_xwalk_|^\\.pc_has_crosswalk$|^\\.pc_key_", names(joined), value = TRUE)
   joined <- joined[, setdiff(names(joined), drop_cols), drop = FALSE]
 
   if ("class_id" %in% names(joined)) {
@@ -330,14 +343,24 @@ check_crosswalk <- function(points, crosswalk, by = NULL) {
 
 #' Make a class lookup table
 #'
-#' Produces a distinct class lookup table from point data. If no usable class ID
-#' column exists, IDs are assigned in sorted class order starting at 0.
+#' Produces a one-to-one table of class labels and integer IDs from point
+#' data. Existing IDs in `id_col` (usually from a crosswalk) are kept when they
+#' form a consistent mapping for `class_col`; labels without an ID get new IDs
+#' after the largest existing one, in sorted label order. When there are no
+#' usable IDs, IDs are assigned in sorted label order starting at 0.
+#'
+#' IDs assigned from the data depend on which labels happen to be present. For
+#' models trained on more than one dataset, write the lookup once (for example
+#' with [write_ml_points_csv()]) and pass it back through the `class_lookup`
+#' argument of [make_ml_points()], [make_sparse_masks()],
+#' [extract_point_patches()], or [write_pointcoral_dataset()] so every export
+#' uses the same IDs.
 #'
 #' @param points A tidy point table.
 #' @param class_col Column containing class labels.
 #' @param id_col Column containing integer class IDs.
 #'
-#' @return A tibble with class labels and IDs.
+#' @return A tibble with `label` and `class_id`, one row per label.
 #' @export
 #'
 #' @examples
@@ -352,21 +375,53 @@ make_class_lookup <- function(points, class_col = "ml_class", id_col = "class_id
   points <- tibble::as_tibble(points)
   pc_require_columns(points, class_col, "points")
 
-  out <- points |>
-    dplyr::filter(!is.na(.data[[class_col]]), .data[[class_col]] != "") |>
-    dplyr::distinct(label = .data[[class_col]], class_id = if (id_col %in% names(points)) .data[[id_col]] else NA_integer_) |>
-    dplyr::arrange(.data$label)
-
-  if (nrow(out) == 0L) {
+  keep <- !is.na(points[[class_col]]) & as.character(points[[class_col]]) != ""
+  labels <- sort(unique(as.character(points[[class_col]][keep])))
+  if (length(labels) == 0L) {
     return(tibble::tibble(label = character(), class_id = integer()))
   }
 
-  if (all(is.na(out$class_id))) {
-    out$class_id <- seq_len(nrow(out)) - 1L
-  } else if (any(is.na(out$class_id))) {
-    cli::cli_warn("Some classes are missing class IDs in {.field {id_col}}.")
+  out <- tibble::tibble(label = labels, class_id = NA_integer_)
+
+  if (id_col %in% names(points)) {
+    pairs <- unique(tibble::tibble(
+      label = as.character(points[[class_col]][keep]),
+      class_id = suppressWarnings(as.integer(points[[id_col]][keep]))
+    ))
+    pairs <- pairs[!is.na(pairs$class_id), , drop = FALSE]
+
+    multi_id <- unique(pairs$label[duplicated(pairs$label)])
+    if (length(multi_id) > 0L) {
+      cli::cli_abort(c(
+        "Some {.field {class_col}} labels carry more than one {.field {id_col}}: {.val {utils::head(multi_id, 5)}}.",
+        "i" = "Fix the crosswalk so each class has a single ID."
+      ))
+    }
+
+    shared_id <- unique(pairs$class_id[duplicated(pairs$class_id)])
+    if (length(shared_id) > 0L) {
+      cli::cli_warn(c(
+        "{.field {id_col}} values are shared by several {.field {class_col}} labels, so they belong to a different class column.",
+        "i" = "Assigning new IDs for {.field {class_col}} in sorted label order."
+      ))
+      pairs <- pairs[0, , drop = FALSE]
+    }
+
+    out$class_id <- pairs$class_id[match(out$label, pairs$label)]
   }
 
-  out |>
-    dplyr::arrange(.data$class_id, .data$label)
+  missing <- is.na(out$class_id)
+  if (all(missing)) {
+    out$class_id <- seq_len(nrow(out)) - 1L
+  } else if (any(missing)) {
+    start <- max(out$class_id, na.rm = TRUE) + 1L
+    out$class_id[missing] <- seq.int(start, length.out = sum(missing))
+    cli::cli_warn(c(
+      "{sum(missing)} label{?s} in {.field {class_col}} had no {.field {id_col}}; assigned new IDs from {start}.",
+      "i" = "Labels: {.val {utils::head(out$label[missing], 5)}}"
+    ))
+  }
+
+  out$class_id <- as.integer(out$class_id)
+  out[order(out$class_id, out$label), , drop = FALSE]
 }

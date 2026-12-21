@@ -1,24 +1,26 @@
+## Submission
+
+This is an update from pointcoral 0.1.0 to 0.2.0. It corrects coordinate
+scaling and percent-cover calculations, adds sampling-metadata support, and
+adds a reference to the published application article (doi:10.3390/jmse14232318).
+
+## Maintainer email change
+
+The maintainer address changes from elvin.cordero@seamountgeo.com to
+cordero.elvin@gmail.com because the maintainer changed employers. The
+maintainer is the same person (ORCID 0009-0003-8025-283X).
+
 ## Test environments
 
-- macOS Tahoe 26.2, R 4.5.3
+- Ubuntu 22.04 (aarch64), R 4.5.3 (local)
 
 ## R CMD check results
 
-0 errors | 0 warnings | 1 note
-
-The only local note was:
-
-```text
-checking for future file timestamps ... NOTE
-unable to verify current time
-```
-
-This appears to be an environment-specific time verification issue in the local
-check environment, not a package content issue.
+See the check summary recorded with this submission.
 
 ## Downstream dependencies
 
-This is the initial CRAN submission, so there are no downstream dependencies.
+There are currently no downstream dependencies on CRAN.
 
 ## Additional comments
 

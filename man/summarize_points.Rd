@@ -7,23 +7,66 @@
 summarize_points(
   points,
   by = c("site", "transect", "image_id"),
-  class_col = "major_category"
+  class_col = "major_category",
+  exclude = NULL,
+  use_include = TRUE,
+  unit = "image_id",
+  complete = TRUE
 )
 }
 \arguments{
 \item{points}{A tidy point table.}
 
-\item{by}{Grouping columns.}
+\item{by}{Grouping columns. Missing columns are ignored.}
 
 \item{class_col}{Class/label column to summarize.}
+
+\item{exclude}{Optional class labels (values of \code{class_col}) to drop from
+the summary and its denominators.}
+
+\item{use_include}{Whether to drop rows where \code{include_in_analysis} is
+\code{FALSE}.}
+
+\item{unit}{Sampling-unit column averaged within groups, or \code{NULL} to pool
+points.}
+
+\item{complete}{Whether to add zero-count rows for classes absent from a
+group.}
 }
 \value{
-A summary tibble with \code{n}, \code{n_points}, and \code{percent}.
+A summary tibble with \code{n}, \code{n_points}, \code{n_excluded}, and \code{percent};
+aggregated summaries also contain \code{n_units}, \code{sd_percent}, \code{se_percent},
+and \code{percent_pooled}.
 }
 \description{
 Counts point labels by grouping variables and returns percent cover within
 each group.
 }
+\section{Which points count}{
+
+Points are dropped from both the numerator and the denominator when their
+label is missing, when \code{include_in_analysis} is \code{FALSE} (set by the
+crosswalk, for example for tape, wand, and shadow), or when their label is
+listed in \code{exclude}. Percentages therefore sum to 100 within each group.
+\code{n_points} is the number of retained points and \code{n_excluded} the number
+dropped.
+}
+
+\section{Aggregating across images}{
+
+When \code{unit} (default \code{"image_id"}) is present and is not one of the \code{by}
+columns, cover is first computed for each unit and then averaged across
+units within each group. \code{percent} is that mean, with \code{sd_percent},
+\code{se_percent} (standard deviation divided by the square root of \code{n_units}),
+and \code{n_units}. \code{percent_pooled} gives the percentage of all retained points
+in the group for comparison. Treating images as the replicate is the usual
+design for photoquadrat surveys; set \code{unit = NULL} to pool points instead.
+
+With \code{complete = TRUE}, every class observed anywhere in the retained data
+appears in every group, with zero counts where it was not recorded, so
+means and standard errors include the zeros.
+}
+
 \examples{
 cpc <- system.file("extdata", "HIW_158_W_U-1.cpc", package = "pointcoral")
 pts <- read_cpce_file(cpc)

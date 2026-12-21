@@ -4,20 +4,45 @@
 \alias{summarize_transects}
 \title{Summarize points at transect level}
 \usage{
-summarize_transects(points, class_col = "major_category")
+summarize_transects(
+  points,
+  class_col = "major_category",
+  exclude = NULL,
+  use_include = TRUE,
+  unit = "image_id",
+  complete = TRUE
+)
 }
 \arguments{
 \item{points}{A tidy point table.}
 
 \item{class_col}{Class/label column to summarize.}
+
+\item{exclude}{Optional class labels (values of \code{class_col}) to drop from
+the summary and its denominators.}
+
+\item{use_include}{Whether to drop rows where \code{include_in_analysis} is
+\code{FALSE}.}
+
+\item{unit}{Sampling-unit column averaged within groups, or \code{NULL} to pool
+points.}
+
+\item{complete}{Whether to add zero-count rows for classes absent from a
+group.}
 }
 \value{
 A transect-level summary tibble.
 }
 \description{
-Summarize points at transect level
+Mean image-level cover per transect, with its standard deviation and
+standard error across images. Requires a populated \code{transect} column; see
+\code{\link[=add_image_metadata]{add_image_metadata()}}.
 }
 \examples{
 cpc <- system.file("extdata", "HIW_158_W_U-1.cpc", package = "pointcoral")
-summarize_transects(read_cpce_file(cpc), class_col = "raw_label")
+pts <- add_image_metadata(
+  read_cpce_file(cpc),
+  pattern = "^(.*)-([0-9]+)$", fields = c("transect", "frame")
+)
+summarize_transects(pts, class_col = "raw_label")
 }

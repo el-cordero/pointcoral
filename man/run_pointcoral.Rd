@@ -14,7 +14,8 @@ run_pointcoral(
   patch_size = 224,
   make_patches = TRUE,
   make_masks = FALSE,
-  make_qc = TRUE
+  make_qc = TRUE,
+  ...
 )
 }
 \arguments{
@@ -33,6 +34,9 @@ run_pointcoral(
 \item{patch_size}{Patch size for point-centered patches.}
 
 \item{make_patches, make_masks, make_qc}{Whether to write optional outputs.}
+
+\item{...}{Further arguments passed to \code{\link[=write_pointcoral_dataset]{write_pointcoral_dataset()}}, such as
+\code{metadata}, \code{split_by}, \code{class_lookup}, or \code{exclude_classes}.}
 }
 \value{
 A list from \code{\link[=write_pointcoral_dataset]{write_pointcoral_dataset()}}.
@@ -54,6 +58,8 @@ run_pointcoral(
   make_patches = FALSE,
   make_masks = FALSE,
   make_qc = FALSE,
-  class_col = "raw_label"
+  class_col = "raw_label",
+  split_by = "image",
+  train = 0.5, val = 0, test = 0.5
 )
 }

@@ -13,7 +13,15 @@ write_pointcoral_dataset(
   make_patches = TRUE,
   make_masks = FALSE,
   make_qc = TRUE,
-  class_col = "ml_class"
+  class_col = "ml_class",
+  metadata = NULL,
+  split_by = NULL,
+  train = 0.7,
+  val = 0.15,
+  test = 0.15,
+  seed = 1,
+  class_lookup = NULL,
+  exclude_classes = NULL
 )
 }
 \arguments{
@@ -30,17 +38,39 @@ write_pointcoral_dataset(
 \item{make_patches, make_masks, make_qc}{Whether to write optional outputs.}
 
 \item{class_col}{Class column to use for ML labels.}
+
+\item{metadata}{Optional metadata table or path passed to
+\code{\link[=add_image_metadata]{add_image_metadata()}}.}
+
+\item{split_by}{Split level passed to \code{\link[=split_ml_points]{split_ml_points()}}. The default,
+\code{NULL}, uses \code{"transect"} when transects are recorded and otherwise
+\code{"image"} with a warning about leakage between overlapping images.}
+
+\item{train, val, test, seed}{Split proportions and seed.}
+
+\item{class_lookup}{Optional fixed class lookup (data frame or CSV path with
+\code{label} and \code{class_id}).}
+
+\item{exclude_classes}{Optional class labels to drop from percent-cover
+denominators; see \code{\link[=summarize_points]{summarize_points()}}.}
 }
 \value{
 A list containing paths, tibbles, and manifests.
 }
 \description{
-Runs the common local workflow: validation, ecological summaries,
-train/validation/test splits, ML label CSVs, optional point patches, optional
-sparse masks, and optional QC overlays. If \code{crosswalk} is \code{NULL}, the
-workflow uses the raw CPCe labels already stored in the point table. A
-crosswalk is an optional standardization layer for full labels, ecological
-major classes, and custom ML classes.
+Runs the common local workflow: optional metadata, crosswalk
+standardization, validation, ecological summaries, train/validation/test
+splits, ML label CSVs, optional point patches, optional sparse masks, and
+optional QC overlays. If \code{crosswalk} is \code{NULL}, the workflow uses the raw
+CPCe labels already stored in the point table. A crosswalk is an optional
+standardization layer for full labels, ecological major classes, and custom
+ML classes.
+}
+\details{
+The output folder is marked with a \code{.pointcoral_output} file so that
+\code{\link[=read_cpce_folder]{read_cpce_folder()}} never re-imports it, even when it sits inside the CPCe
+folder. Class IDs are fixed once, before splitting, and the same lookup is
+used for labels, patches, and masks; it is written to \code{ml/class_lookup.csv}.
 }
 \examples{
 example_dir <- system.file("extdata", package = "pointcoral")
@@ -52,6 +82,8 @@ write_pointcoral_dataset(
   make_patches = FALSE,
   make_masks = FALSE,
   make_qc = FALSE,
-  class_col = "raw_label"
+  class_col = "raw_label",
+  split_by = "image",
+  train = 0.5, val = 0, test = 0.5
 )
 }

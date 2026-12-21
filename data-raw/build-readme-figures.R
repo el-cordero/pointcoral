@@ -48,8 +48,8 @@ qc_img <- plot_points_on_image(
   point_size = 9
 )
 
-qc_img <- image_resize(qc_img, "1200x")
-image_write(qc_img, "man/figures/sample-qc-overlay.jpg", quality = 90)
+qc_img <- image_strip(image_resize(qc_img, "1200x"))
+image_write(qc_img, "man/figures/sample-qc-overlay.jpg", format = "jpeg", quality = 80)
 
 # 2. Percent-cover chart ---------------------------------------------------
 summary_major <- summarize_points(
@@ -136,7 +136,7 @@ patch_sheet <- image_montage(
   geometry = "260x260+8+8",
   bg = "#f7f9fb"
 )
-image_write(patch_sheet, "man/figures/sample-patch-contact-sheet.jpg", format = "jpeg", quality = 92)
+image_write(image_strip(patch_sheet), "man/figures/sample-patch-contact-sheet.jpg", format = "jpeg", quality = 80)
 
 # 4. Sparse mask preview ---------------------------------------------------
 mask_dir <- tempfile("pointcoral-readme-masks-")
@@ -168,12 +168,14 @@ for (class_id in names(color_for)) {
   if (is.na(class_id) || class_id == "") {
     next
   }
-  idx <- which(mask_vals == as.integer(class_id), arr.ind = TRUE)
-  if (length(idx) > 0 && NROW(idx) > 0) {
+  hit <- mask_vals == as.integer(class_id)
+  if (any(hit)) {
     rgb <- grDevices::col2rgb(color_for[[class_id]]) / 255
-    rgb_arr[idx[, 1], idx[, 2], 1] <- rgb[1]
-    rgb_arr[idx[, 1], idx[, 2], 2] <- rgb[2]
-    rgb_arr[idx[, 1], idx[, 2], 3] <- rgb[3]
+    for (k in 1:3) {
+      channel <- rgb_arr[, , k]
+      channel[hit] <- rgb[k]
+      rgb_arr[, , k] <- channel
+    }
   }
 }
 

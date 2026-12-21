@@ -7,7 +7,9 @@
 write_summary_tables(
   points,
   out_dir,
-  class_cols = c("major_category", "clean_label", "ml_class")
+  class_cols = c("major_category", "clean_label", "ml_class"),
+  exclude = NULL,
+  use_include = TRUE
 )
 }
 \arguments{
@@ -16,13 +18,20 @@ write_summary_tables(
 \item{out_dir}{Output directory for summary CSV files.}
 
 \item{class_cols}{Class columns to summarize.}
+
+\item{exclude}{Optional class labels (values of \code{class_col}) to drop from
+the summary and its denominators.}
+
+\item{use_include}{Whether to drop rows where \code{include_in_analysis} is
+\code{FALSE}.}
 }
 \value{
 A named list of written file paths.
 }
 \description{
 Writes image-, transect-, and site-level summaries for one or more class
-columns, plus a class lookup table when possible.
+columns, plus a class lookup table when possible. Transect and site tables
+are skipped when that column is empty.
 }
 \examples{
 cpc <- system.file("extdata", "HIW_158_W_U-1.cpc", package = "pointcoral")

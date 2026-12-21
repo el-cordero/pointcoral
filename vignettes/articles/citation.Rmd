@@ -1,48 +1,29 @@
 ---
-title: "Citing pointcoral"
-description: "Package citation, version, software availability, license, and the CPCe method reference."
+title: "Citation"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Citing pointcoral}
+  %\VignetteIndexEntry{Citation}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
 
-Use the citation returned by the installed package so the recorded version
-matches the software used in an analysis.
+Please cite the package and the article.
 
-```{r package-citation}
-citation("pointcoral")
-```
+Cordero, E. (2026). *pointcoral: Local Point-Count Processing for Coral
+Photoquadrats*. R package version `r packageVersion("pointcoral")`.
+<https://doi.org/10.32614/CRAN.package.pointcoral>
 
-BibTeX can be generated with:
+Cordero, E., and Sherman, C. E. (2026). Dense Benthic Maps of Mesophotic Coral
+Ecosystems from Legacy Point Counts Using DINO Vision Transformer Features.
+*Journal of Marine Science and Engineering*, 14(23), 2318.
+<https://doi.org/10.3390/jmse14232318>
 
-```{r bibtex, eval=FALSE}
-toBibtex(citation("pointcoral"))
-```
+If you used CPCe to annotate the images, also cite
 
-## Availability and license
-
-- Website: <https://el-cordero.github.io/pointcoral/>
-- Source: <https://github.com/el-cordero/pointcoral>
-- CRAN: <https://CRAN.R-project.org/package=pointcoral>
-- DOI: <https://doi.org/10.32614/CRAN.package.pointcoral>
-- License: MIT
-- Current package version: 0.1.0
-
-CRAN published version 0.1.0 on June 19, 2026. Use the installed package
-citation so a report remains accurate when a later version is installed.
-
-## CPCe method
-
-When the analysis uses the CPCe software or random point-count method, also cite
-the original method paper:
-
-Kohler, K. E. and Gill, S. M. (2006). Coral Point Count with Excel extensions
+Kohler, K. E., and Gill, S. M. (2006). Coral Point Count with Excel extensions
 (CPCe): A Visual Basic program for the determination of coral and substrate
 coverage using random point count methodology. *Computers & Geosciences*,
-32(9), 1259–1269. <https://doi.org/10.1016/j.cageo.2005.11.009>.
+32(9), 1259–1269. <https://doi.org/10.1016/j.cageo.2005.11.009>
 
-The package citation credits the software. The CPCe citation credits the source
-annotation software and method; neither substitutes for citing the survey data,
-field protocol, image archive, taxonomic authority, or downstream model.
+BibTeX entries for the package and article are available with
+`toBibtex(citation("pointcoral"))`.

@@ -4,12 +4,27 @@
 \alias{summarize_images}
 \title{Summarize points at image level}
 \usage{
-summarize_images(points, class_col = "major_category")
+summarize_images(
+  points,
+  class_col = "major_category",
+  exclude = NULL,
+  use_include = TRUE,
+  complete = TRUE
+)
 }
 \arguments{
 \item{points}{A tidy point table.}
 
 \item{class_col}{Class/label column to summarize.}
+
+\item{exclude}{Optional class labels (values of \code{class_col}) to drop from
+the summary and its denominators.}
+
+\item{use_include}{Whether to drop rows where \code{include_in_analysis} is
+\code{FALSE}.}
+
+\item{complete}{Whether to add zero-count rows for classes absent from a
+group.}
 }
 \value{
 An image-level summary tibble.
