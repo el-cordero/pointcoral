@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pointcoral</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -39,12 +39,16 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/coordinates-and-qc.html">Coordinates and quality control</a></li>
+<li><a class="dropdown-item" href="../articles/other-programs.html">Points from other programs</a></li>
+    <li><a class="dropdown-item" href="../articles/photos-and-transects.html">Photos and transects</a></li>
+    <li><a class="dropdown-item" href="../articles/script-workflow.html">CPCe files in a script</a></li>
+    <li><a class="dropdown-item" href="../articles/coordinates-and-qc.html">Coordinates and quality control</a></li>
     <li><a class="dropdown-item" href="../articles/machine-learning-outputs.html">Machine learning outputs</a></li>
     <li><a class="dropdown-item" href="../articles/interpretation-limitations.html">Methods and assumptions</a></li>
     <li><a class="dropdown-item" href="../articles/examples.html">Gallery</a></li>
   </ul>
 </li>
+<li class="nav-item"><a class="nav-link" href="../articles/studio.html">pointcoralstudio</a></li>
 <li class="nav-item"><a class="nav-link" href="../articles/citation.html">Citation</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul>
@@ -74,446 +78,190 @@
 
     
     
-<p>This guide walks through a full analysis with the two CPCe files and
-photos that come with the package. Each step writes to a temporary
-folder.</p>
+<p>A project keeps one study in one folder. Everything is saved as you
+go.</p>
+<div class="section level2">
+<h2 id="the-project-folder">The project folder<a class="anchor" aria-label="anchor" href="#the-project-folder"></a>
+</h2>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://el-cordero.github.io/pointcoral/">pointcoral</a></span><span class="op">)</span></span>
-<span><span class="va">example_dir</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, package <span class="op">=</span> <span class="st">"pointcoral"</span><span class="op">)</span></span></code></pre></div>
+<span></span>
+<span><span class="va">project</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/create_project.html">create_project</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"My_Reef"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/list.files.html" class="external-link">list.files</a></span><span class="op">(</span><span class="va">project</span><span class="op">$</span><span class="va">path</span><span class="op">)</span></span>
+<span><span class="co">#&gt;  [1] "1_photos"             "2_original_data"      "3_points"            </span></span>
+<span><span class="co">#&gt;  [4] "4_quality_check"      "5_composites"         "6_results"           </span></span>
+<span><span class="co">#&gt;  [7] "7_exports"            "Open_project.R"       "project_settings.csv"</span></span>
+<span><span class="co">#&gt; [10] "START_HERE.html"</span></span></code></pre></div>
+<p>Open <code>START_HERE.html</code> to see what is done and what comes
+next. The numbered folders follow the order of the work. Files you
+import are copied to <code>2_original_data</code> and never change.</p>
+</div>
 <div class="section level2">
-<h2 id="import">1. Import<a class="anchor" aria-label="anchor" href="#import"></a>
+<h2 id="import-points-and-photos">Import points and photos<a class="anchor" aria-label="anchor" href="#import-points-and-photos"></a>
 </h2>
-<p><code><a href="../reference/read_cpce_folder.html">read_cpce_folder()</a></code> reads every <code>.cpc</code> file in
-a folder. With <code>image_root</code> it also finds each photo by file
-name and converts CPCe coordinates to pixels.</p>
+<p><code><a href="../reference/add_points.html">add_points()</a></code> reads CPCe files, CPCe workbooks, CoralNet
+files, and tables from any other program. Photos in the same folder are
+found by name.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">points_raw</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read_cpce_folder.html">read_cpce_folder</a></span><span class="op">(</span></span>
-<span>  <span class="va">example_dir</span>,</span>
-<span>  image_root <span class="op">=</span> <span class="va">example_dir</span>,</span>
-<span>  recursive <span class="op">=</span> <span class="cn">FALSE</span></span>
-<span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">points_raw</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 200</span></span>
+<code class="sourceCode R"><span><span class="va">example_dir</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, package <span class="op">=</span> <span class="st">"pointcoral"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">points_raw</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
-<span>  <span class="st">"image_id"</span>, <span class="st">"site"</span>, <span class="st">"depth_m"</span>, <span class="st">"point_id"</span>, <span class="st">"cpce_x"</span>, <span class="st">"cpce_y"</span>, <span class="st">"x_px"</span>, <span class="st">"y_px"</span>, <span class="st">"raw_label"</span></span>
-<span><span class="op">)</span><span class="op">]</span>, <span class="fl">5</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<table style="width:100%;" class="table">
-<colgroup>
-<col width="17%">
-<col width="20%">
-<col width="9%">
-<col width="10%">
-<col width="8%">
-<col width="8%">
-<col width="6%">
-<col width="6%">
-<col width="12%">
-</colgroup>
-<thead><tr class="header">
-<th align="left">image_id</th>
-<th align="left">site</th>
-<th align="right">depth_m</th>
-<th align="right">point_id</th>
-<th align="right">cpce_x</th>
-<th align="right">cpce_y</th>
-<th align="right">x_px</th>
-<th align="right">y_px</th>
-<th align="left">raw_label</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">HIW_158_W_U-1</td>
-<td align="left">Hole in the Wall</td>
-<td align="right">48</td>
-<td align="right">1</td>
-<td align="right">982</td>
-<td align="right">567</td>
-<td align="right">19</td>
-<td align="right">11</td>
-<td align="left">SPO</td>
-</tr>
-<tr class="even">
-<td align="left">HIW_158_W_U-1</td>
-<td align="left">Hole in the Wall</td>
-<td align="right">48</td>
-<td align="right">2</td>
-<td align="right">351</td>
-<td align="right">5422</td>
-<td align="right">6</td>
-<td align="right">107</td>
-<td align="left">S</td>
-</tr>
-<tr class="odd">
-<td align="left">HIW_158_W_U-1</td>
-<td align="left">Hole in the Wall</td>
-<td align="right">48</td>
-<td align="right">3</td>
-<td align="right">1336</td>
-<td align="right">8356</td>
-<td align="right">26</td>
-<td align="right">164</td>
-<td align="left">CALG</td>
-</tr>
-<tr class="even">
-<td align="left">HIW_158_W_U-1</td>
-<td align="left">Hole in the Wall</td>
-<td align="right">48</td>
-<td align="right">4</td>
-<td align="right">3497</td>
-<td align="right">10228</td>
-<td align="right">69</td>
-<td align="right">201</td>
-<td align="left">SPO</td>
-</tr>
-<tr class="odd">
-<td align="left">HIW_158_W_U-1</td>
-<td align="left">Hole in the Wall</td>
-<td align="right">48</td>
-<td align="right">5</td>
-<td align="right">1292</td>
-<td align="right">12293</td>
-<td align="right">25</td>
-<td align="right">242</td>
-<td align="left">SPO</td>
-</tr>
-</tbody>
-</table>
-<p>Site and depth come from the folder names stored in the old CPCe
-image paths (<code>.../Hole in the Wall/48 meters/...</code>). Pixel
-positions count from 0 at the top left corner of the photo.</p>
+<span><span class="va">project</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/add_points.html">add_points</a></span><span class="op">(</span><span class="va">project</span>, <span class="va">example_dir</span><span class="op">)</span></span>
+<span><span class="va">project</span></span>
+<span><span class="co">#&gt; <span style="font-weight: bold;">My_Reef</span></span></span>
+<span><span class="co">#&gt; <span style="color: #0000BB;">/tmp/RtmppBzCdf/My_Reef</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> 2 photos, 0 reviewed</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> 200 points, 0 without a label, 0 flagged</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> 15 labels, 0 edits</span></span></code></pre></div>
+<p>For another program, say which column holds what. See <a href="https://el-cordero.github.io/pointcoral/articles/other-programs.html">Points
+from other programs</a>.</p>
+<p>To start from photos alone, use <code><a href="../reference/add_photos.html">add_photos()</a></code> and then
+<code><a href="../reference/place_points.html">place_points()</a></code>.</p>
 </div>
 <div class="section level2">
-<h2 id="add-sampling-structure">2. Add sampling structure<a class="anchor" aria-label="anchor" href="#add-sampling-structure"></a>
+<h2 id="describe-the-photos">Describe the photos<a class="anchor" aria-label="anchor" href="#describe-the-photos"></a>
 </h2>
-<p>CPCe files do not record which transect a photo belongs to. Add it
-from the file names, or from a table with one row per image.</p>
+<p>Site, transect, and depth decide how cover is averaged. Take them
+from the photo names or from a table.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">points_raw</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/add_image_metadata.html">add_image_metadata</a></span><span class="op">(</span></span>
-<span>  <span class="va">points_raw</span>,</span>
-<span>  pattern <span class="op">=</span> <span class="st">"^(.*)-([0-9]+)$"</span>,</span>
-<span>  fields <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"transect"</span>, <span class="st">"frame"</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">points_raw</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"image_id"</span>, <span class="st">"site"</span>, <span class="st">"transect"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 2 × 3</span></span></span>
-<span><span class="co">#&gt;   image_id      site             transect   </span></span>
-<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>         <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>            <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> HIW_158_W_U-1 Hole in the Wall HIW_158_W_U</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> H_211_E_U-1   Hoyo Terrace     H_211_E_U</span></span></code></pre></div>
-<p>A table works the same way.</p>
+<code class="sourceCode R"><span><span class="va">project</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/set_photo_info.html">set_photo_info</a></span><span class="op">(</span><span class="va">project</span>, pattern <span class="op">=</span> <span class="st">"^(.*)-[0-9]+$"</span>, fields <span class="op">=</span> <span class="st">"transect"</span><span class="op">)</span></span>
+<span><span class="va">project</span><span class="op">$</span><span class="va">photos</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"image_id"</span>, <span class="st">"site"</span>, <span class="st">"transect"</span>, <span class="st">"depth_m"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 2 × 4</span></span></span>
+<span><span class="co">#&gt;   image_id      site             transect    depth_m</span></span>
+<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>         <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>            <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>         <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> HIW_158_W_U-1 Hole in the Wall HIW_158_W_U      48</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> H_211_E_U-1   Hoyo Terrace     H_211_E_U        67</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="name-and-group-the-labels">Name and group the labels<a class="anchor" aria-label="anchor" href="#name-and-group-the-labels"></a>
+</h2>
+<p><code><a href="../reference/set_labels.html">set_labels()</a></code> reads your code list.
+<code><a href="../reference/set_labels.html">set_groups()</a></code> puts labels into the categories you want in
+the results. A label that you leave out stays on its own, and you can
+regroup at any time.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">points_raw</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/add_image_metadata.html">add_image_metadata</a></span><span class="op">(</span><span class="va">points_raw</span>, metadata <span class="op">=</span> <span class="st">"image_metadata.csv"</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level2">
-<h2 id="check-the-points">3. Check the points<a class="anchor" aria-label="anchor" href="#check-the-points"></a>
-</h2>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/validate_points.html">validate_points</a></span><span class="op">(</span><span class="va">points_raw</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 1 × 4</span></span></span>
-<span><span class="co">#&gt;   check severity     n details                      </span></span>
-<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                        </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> ok    info         0 No validation issues detected</span></span></code></pre></div>
-<p>Look at an overlay for at least a few images before going further.
-Points should sit on the features their labels describe.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">one_image</span> <span class="op">&lt;-</span> <span class="va">points_raw</span><span class="op">[</span><span class="va">points_raw</span><span class="op">$</span><span class="va">image_id</span> <span class="op">==</span> <span class="st">"H_211_E_U-1"</span>, <span class="op">]</span></span>
-<span><span class="fu"><a href="../reference/plot_points_on_image.html">plot_points_on_image</a></span><span class="op">(</span></span>
-<span>  <span class="va">one_image</span><span class="op">$</span><span class="va">image_path</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, <span class="va">one_image</span>,</span>
-<span>  label_col <span class="op">=</span> <span class="st">"raw_label"</span>, point_size <span class="op">=</span> <span class="fl">6</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<p><img src="pointcoral-workflow_files/figure-html/overlay-1.png" class="r-plt" alt="Photoquadrat with numbered CPCe points and their labels drawn on top." width="100%" style="display: block; margin: auto;"></p>
-<p><code><a href="../reference/write_qc_overlays.html">write_qc_overlays()</a></code> writes one of these for every
-image.</p>
-</div>
-<div class="section level2">
-<h2 id="standardize-labels">4. Standardize labels<a class="anchor" aria-label="anchor" href="#standardize-labels"></a>
-</h2>
-<p>A crosswalk maps the short CPCe codes to full names, broad
-categories, and classes for model training. The bundled crosswalk is an
-example. Build your own from your CPCe code file.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">crosswalk</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read_label_crosswalk.html">read_label_crosswalk</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">example_dir</span>, <span class="st">"pointcoral_example_crosswalk.csv"</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/check_crosswalk.html">check_crosswalk</a></span><span class="op">(</span><span class="va">points_raw</span>, <span class="va">crosswalk</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html" class="external-link">count</a></span><span class="op">(</span><span class="va">issue_type</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 2 × 2</span></span></span>
-<span><span class="co">#&gt;   issue_type           n</span></span>
-<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>            <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> excluded_class       3</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> unused_in_points   101</span></span>
+<code class="sourceCode R"><span><span class="va">project</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/set_labels.html">set_labels</a></span><span class="op">(</span><span class="va">project</span>, <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">example_dir</span>, <span class="st">"pointcoral_example_crosswalk.csv"</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">points</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/standardize_labels.html">standardize_labels</a></span><span class="op">(</span><span class="va">points_raw</span>, <span class="va">crosswalk</span><span class="op">)</span></span>
-<span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">points</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"raw_label"</span>, <span class="st">"full_label"</span>, <span class="st">"major_category"</span>, <span class="st">"class_id"</span><span class="op">)</span><span class="op">]</span>, <span class="fl">5</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<table class="table">
-<thead><tr class="header">
-<th align="left">raw_label</th>
-<th align="left">full_label</th>
-<th align="left">major_category</th>
-<th align="right">class_id</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">SPO</td>
-<td align="left">Sponge</td>
-<td align="left">SPONGES (S)</td>
-<td align="right">2</td>
-</tr>
-<tr class="even">
-<td align="left">S</td>
-<td align="left">Sand</td>
-<td align="left">SAND, PAVEMENT, RUBBLE (SPR)</td>
-<td align="right">8</td>
-</tr>
-<tr class="odd">
-<td align="left">CALG</td>
-<td align="left">Coralline algae</td>
-<td align="left">CORALLINE ALGAE (CA)</td>
-<td align="right">7</td>
-</tr>
-<tr class="even">
-<td align="left">SPO</td>
-<td align="left">Sponge</td>
-<td align="left">SPONGES (S)</td>
-<td align="right">2</td>
-</tr>
-<tr class="odd">
-<td align="left">SPO</td>
-<td align="left">Sponge</td>
-<td align="left">SPONGES (S)</td>
-<td align="right">2</td>
-</tr>
-</tbody>
-</table>
-<p>The raw codes stay in the table. Use
-<code>unknown_action = "error"</code> to stop on any code the crosswalk
-does not cover.</p>
+<span><span class="va">project</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/set_labels.html">set_groups</a></span><span class="op">(</span></span>
+<span>  <span class="va">project</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>    Coral <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"AA"</span>, <span class="st">"MFRN"</span>, <span class="st">"MME"</span><span class="op">)</span>,</span>
+<span>    Algae <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"CALG"</span>, <span class="st">"LOBO"</span>, <span class="st">"MICR"</span>, <span class="st">"PEYS"</span>, <span class="st">"PEFL"</span>, <span class="st">"PEGI"</span>, <span class="st">"PEME"</span>, <span class="st">"TURF"</span><span class="op">)</span>,</span>
+<span>    Sediment <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"S"</span>, <span class="st">"P"</span><span class="op">)</span></span>
+<span>  <span class="op">)</span>,</span>
+<span>  grouping <span class="op">=</span> <span class="st">"Simple"</span></span>
+<span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="summarize-cover">5. Summarize cover<a class="anchor" aria-label="anchor" href="#summarize-cover"></a>
+<h2 id="fix-points">Fix points<a class="anchor" aria-label="anchor" href="#fix-points"></a>
 </h2>
-<p>Image cover is the share of points in each class. Points with no
-label, and classes marked <code>include_in_analysis = FALSE</code> in
-the crosswalk (tape, wand, and shadow in the example), are left out of
-both the count and the total.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">image_cover</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/summarize_images.html">summarize_images</a></span><span class="op">(</span><span class="va">points</span>, class_col <span class="op">=</span> <span class="st">"major_category"</span><span class="op">)</span></span>
-<span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">image_cover</span>, <span class="fl">6</span><span class="op">)</span>, digits <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
-<table style="width:100%;" class="table">
-<colgroup>
-<col width="16%">
-<col width="11%">
-<col width="13%">
-<col width="28%">
-<col width="2%">
-<col width="8%">
-<col width="10%">
-<col width="7%">
-</colgroup>
-<thead><tr class="header">
-<th align="left">site</th>
-<th align="left">transect</th>
-<th align="left">image_id</th>
-<th align="left">major_category</th>
-<th align="right">n</th>
-<th align="right">n_points</th>
-<th align="right">n_excluded</th>
-<th align="right">percent</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">Hole in the Wall</td>
-<td align="left">HIW_158_W_U</td>
-<td align="left">HIW_158_W_U-1</td>
-<td align="left">CORAL (C)</td>
-<td align="right">5</td>
-<td align="right">100</td>
-<td align="right">0</td>
-<td align="right">5</td>
-</tr>
-<tr class="even">
-<td align="left">Hole in the Wall</td>
-<td align="left">HIW_158_W_U</td>
-<td align="left">HIW_158_W_U-1</td>
-<td align="left">CORALLINE ALGAE (CA)</td>
-<td align="right">18</td>
-<td align="right">100</td>
-<td align="right">0</td>
-<td align="right">18</td>
-</tr>
-<tr class="odd">
-<td align="left">Hole in the Wall</td>
-<td align="left">HIW_158_W_U</td>
-<td align="left">HIW_158_W_U-1</td>
-<td align="left">MACROALGAE (MA)</td>
-<td align="right">11</td>
-<td align="right">100</td>
-<td align="right">0</td>
-<td align="right">11</td>
-</tr>
-<tr class="even">
-<td align="left">Hole in the Wall</td>
-<td align="left">HIW_158_W_U</td>
-<td align="left">HIW_158_W_U-1</td>
-<td align="left">PEYSSONNELIACEAE</td>
-<td align="right">16</td>
-<td align="right">100</td>
-<td align="right">0</td>
-<td align="right">16</td>
-</tr>
-<tr class="odd">
-<td align="left">Hole in the Wall</td>
-<td align="left">HIW_158_W_U</td>
-<td align="left">HIW_158_W_U-1</td>
-<td align="left">SAND, PAVEMENT, RUBBLE (SPR)</td>
-<td align="right">23</td>
-<td align="right">100</td>
-<td align="right">0</td>
-<td align="right">23</td>
-</tr>
-<tr class="even">
-<td align="left">Hole in the Wall</td>
-<td align="left">HIW_158_W_U</td>
-<td align="left">HIW_158_W_U-1</td>
-<td align="left">SPONGES (S)</td>
-<td align="right">27</td>
-<td align="right">100</td>
-<td align="right">0</td>
-<td align="right">27</td>
-</tr>
-</tbody>
-</table>
-<p>Transect and site summaries average the image values and report the
-standard error across images.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">site_cover</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/summarize_sites.html">summarize_sites</a></span><span class="op">(</span><span class="va">points</span>, class_col <span class="op">=</span> <span class="st">"major_category"</span><span class="op">)</span></span>
-<span><span class="va">cols</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"site"</span>, <span class="st">"major_category"</span>, <span class="st">"n_units"</span>, <span class="st">"percent"</span>, <span class="st">"se_percent"</span><span class="op">)</span></span>
-<span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">site_cover</span><span class="op">[</span><span class="va">cols</span><span class="op">]</span>, <span class="fl">6</span><span class="op">)</span>, digits <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
+<p>Every edit is saved with the old value, the time, and the reason.</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">project</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/move_points.html">relabel_points</a></span><span class="op">(</span><span class="va">project</span>, <span class="st">"H_211_E_U-1"</span>, <span class="fl">8</span>, <span class="st">"P"</span>, reason <span class="op">=</span> <span class="st">"Second look"</span><span class="op">)</span></span>
+<span><span class="va">project</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/move_points.html">flag_points</a></span><span class="op">(</span><span class="va">project</span>, <span class="st">"H_211_E_U-1"</span>, <span class="fl">9</span>, note <span class="op">=</span> <span class="st">"Check with an expert"</span><span class="op">)</span></span>
+<span><span class="va">project</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/move_points.html">undo_edit</a></span><span class="op">(</span><span class="va">project</span><span class="op">)</span></span>
+<span><span class="va">project</span><span class="op">$</span><span class="va">history</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"action"</span>, <span class="st">"point_id"</span>, <span class="st">"old_label"</span>, <span class="st">"new_label"</span>, <span class="st">"reason"</span>, <span class="st">"undone"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 2 × 6</span></span></span>
+<span><span class="co">#&gt;   action  point_id old_label new_label reason      undone</span></span>
+<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span> </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> relabel        8 S         P         Second look FALSE </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> flag           9 S         S         <span style="color: #BB0000;">NA</span>          TRUE</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="write-results">Write results<a class="anchor" aria-label="anchor" href="#write-results"></a>
+</h2>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">results</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/write_results.html">write_results</a></span><span class="op">(</span><span class="va">project</span>, grouping <span class="op">=</span> <span class="st">"Simple"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">cover</span> <span class="op">&lt;-</span> <span class="va">results</span><span class="op">[[</span><span class="st">"Cover by site"</span><span class="op">]</span><span class="op">]</span></span>
+<span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="va">cover</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"site"</span>, <span class="st">"category"</span>, <span class="st">"n_photos"</span>, <span class="st">"percent"</span>, <span class="st">"se_percent"</span><span class="op">)</span><span class="op">]</span>, digits <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
-<colgroup>
-<col width="23%">
-<col width="39%">
-<col width="10%">
-<col width="10%">
-<col width="15%">
-</colgroup>
 <thead><tr class="header">
 <th align="left">site</th>
-<th align="left">major_category</th>
-<th align="right">n_units</th>
+<th align="left">category</th>
+<th align="right">n_photos</th>
 <th align="right">percent</th>
 <th align="right">se_percent</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
 <td align="left">Hole in the Wall</td>
-<td align="left">CORAL (C)</td>
+<td align="left">Algae</td>
 <td align="right">1</td>
-<td align="right">5</td>
+<td align="right">45</td>
 <td align="right">NA</td>
 </tr>
 <tr class="even">
 <td align="left">Hole in the Wall</td>
-<td align="left">CORALLINE ALGAE (CA)</td>
+<td align="left">Coral</td>
 <td align="right">1</td>
-<td align="right">18</td>
+<td align="right">4</td>
 <td align="right">NA</td>
 </tr>
 <tr class="odd">
 <td align="left">Hole in the Wall</td>
-<td align="left">MACROALGAE (MA)</td>
-<td align="right">1</td>
-<td align="right">11</td>
-<td align="right">NA</td>
-</tr>
-<tr class="even">
-<td align="left">Hole in the Wall</td>
-<td align="left">PEYSSONNELIACEAE</td>
-<td align="right">1</td>
-<td align="right">16</td>
-<td align="right">NA</td>
-</tr>
-<tr class="odd">
-<td align="left">Hole in the Wall</td>
-<td align="left">SAND, PAVEMENT, RUBBLE (SPR)</td>
+<td align="left">Sediment</td>
 <td align="right">1</td>
 <td align="right">23</td>
 <td align="right">NA</td>
 </tr>
 <tr class="even">
 <td align="left">Hole in the Wall</td>
-<td align="left">SPONGES (S)</td>
+<td align="left">Siderastrea siderea</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">NA</td>
+</tr>
+<tr class="odd">
+<td align="left">Hole in the Wall</td>
+<td align="left">Sponge</td>
 <td align="right">1</td>
 <td align="right">27</td>
 <td align="right">NA</td>
 </tr>
+<tr class="even">
+<td align="left">Hoyo Terrace</td>
+<td align="left">Algae</td>
+<td align="right">1</td>
+<td align="right">27</td>
+<td align="right">NA</td>
+</tr>
+<tr class="odd">
+<td align="left">Hoyo Terrace</td>
+<td align="left">Coral</td>
+<td align="right">1</td>
+<td align="right">5</td>
+<td align="right">NA</td>
+</tr>
+<tr class="even">
+<td align="left">Hoyo Terrace</td>
+<td align="left">Sediment</td>
+<td align="right">1</td>
+<td align="right">51</td>
+<td align="right">NA</td>
+</tr>
+<tr class="odd">
+<td align="left">Hoyo Terrace</td>
+<td align="left">Siderastrea siderea</td>
+<td align="right">1</td>
+<td align="right">0</td>
+<td align="right">NA</td>
+</tr>
+<tr class="even">
+<td align="left">Hoyo Terrace</td>
+<td align="left">Sponge</td>
+<td align="right">1</td>
+<td align="right">17</td>
+<td align="right">NA</td>
+</tr>
 </tbody>
 </table>
-<p>Each example site has one image, so the standard error is missing
-here.</p>
-</div>
-<div class="section level2">
-<h2 id="prepare-training-data">6. Prepare training data<a class="anchor" aria-label="anchor" href="#prepare-training-data"></a>
-</h2>
-<p>Split by transect so that overlapping photos never end up on both
-sides of a train and test split.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">points_split</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/split_ml_points.html">split_ml_points</a></span><span class="op">(</span></span>
-<span>  <span class="va">points</span>,</span>
-<span>  split_by <span class="op">=</span> <span class="st">"transect"</span>,</span>
-<span>  train <span class="op">=</span> <span class="fl">0.5</span>, val <span class="op">=</span> <span class="fl">0</span>, test <span class="op">=</span> <span class="fl">0.5</span>,</span>
-<span>  seed <span class="op">=</span> <span class="fl">10</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">ml_points</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/make_ml_points.html">make_ml_points</a></span><span class="op">(</span><span class="va">points_split</span>, class_col <span class="op">=</span> <span class="st">"ml_class"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">ml_points</span><span class="op">$</span><span class="va">split</span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;  test train </span></span>
-<span><span class="co">#&gt;   100   100</span></span></code></pre></div>
-<p>From here you can write point tables, image patches, and sparse
-masks. The <a href="https://el-cordero.github.io/pointcoral/articles/machine-learning-outputs.html">machine
-learning article</a> covers each one.</p>
-</div>
-<div class="section level2">
-<h2 id="run-everything-at-once">7. Run everything at once<a class="anchor" aria-label="anchor" href="#run-everything-at-once"></a>
-</h2>
-<p><code><a href="../reference/run_pointcoral.html">run_pointcoral()</a></code> repeats these steps and writes an
-organized output folder.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">out_dir</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span><span class="st">"pointcoral-"</span><span class="op">)</span></span>
-<span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/run_pointcoral.html">run_pointcoral</a></span><span class="op">(</span></span>
-<span>  cpce_dir <span class="op">=</span> <span class="va">example_dir</span>,</span>
-<span>  image_root <span class="op">=</span> <span class="va">example_dir</span>,</span>
-<span>  out_dir <span class="op">=</span> <span class="va">out_dir</span>,</span>
-<span>  crosswalk_path <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">example_dir</span>, <span class="st">"pointcoral_example_crosswalk.csv"</span><span class="op">)</span>,</span>
-<span>  recursive <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  make_patches <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  make_qc <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  metadata <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">points_raw</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"image_id"</span>, <span class="st">"transect"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span>,</span>
-<span>  train <span class="op">=</span> <span class="fl">0.5</span>, val <span class="op">=</span> <span class="fl">0</span>, test <span class="op">=</span> <span class="fl">0.5</span></span>
-<span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/list.files.html" class="external-link">list.files</a></span><span class="op">(</span><span class="va">out_dir</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="co">#&gt;  [1] "ml/class_lookup.csv"                    </span></span>
-<span><span class="co">#&gt;  [2] "ml/labels_test.csv"                     </span></span>
-<span><span class="co">#&gt;  [3] "ml/labels_train.csv"                    </span></span>
-<span><span class="co">#&gt;  [4] "ml/labels_val.csv"                      </span></span>
-<span><span class="co">#&gt;  [5] "ml/labels.csv"                          </span></span>
-<span><span class="co">#&gt;  [6] "ml/split_check.csv"                     </span></span>
-<span><span class="co">#&gt;  [7] "qc/label_summary.csv"                   </span></span>
-<span><span class="co">#&gt;  [8] "tables/class_lookup.csv"                </span></span>
-<span><span class="co">#&gt;  [9] "tables/crosswalk_check.csv"             </span></span>
-<span><span class="co">#&gt; [10] "tables/image_summary_clean_label.csv"   </span></span>
-<span><span class="co">#&gt; [11] "tables/image_summary_ml_class.csv"      </span></span>
-<span><span class="co">#&gt; [12] "tables/image_summary.csv"               </span></span>
-<span><span class="co">#&gt; [13] "tables/points_clean.csv"                </span></span>
-<span><span class="co">#&gt; [14] "tables/points_raw.csv"                  </span></span>
-<span><span class="co">#&gt; [15] "tables/site_summary_clean_label.csv"    </span></span>
-<span><span class="co">#&gt; [16] "tables/site_summary_ml_class.csv"       </span></span>
-<span><span class="co">#&gt; [17] "tables/site_summary.csv"                </span></span>
-<span><span class="co">#&gt; [18] "tables/transect_summary_clean_label.csv"</span></span>
-<span><span class="co">#&gt; [19] "tables/transect_summary_ml_class.csv"   </span></span>
-<span><span class="co">#&gt; [20] "tables/transect_summary.csv"            </span></span>
-<span><span class="co">#&gt; [21] "tables/validation_report.csv"</span></span></code></pre></div>
-<p>The output folder is marked so that a later
-<code><a href="../reference/read_cpce_folder.html">read_cpce_folder()</a></code> will not read it back in as data.</p>
+<p>The same tables are in <code>6_results/Results.xlsx</code>, with a
+chart beside them. <code><a href="../reference/write_report.html">write_report()</a></code> adds a report with
+methods text, and <code><a href="../reference/export_points.html">export_points()</a></code> writes files for CoralNet
+and model training. Each example site has one photo, so the standard
+error is missing here.</p>
+<p>Close R whenever you like. <code><a href="../reference/open_project.html">open_project()</a></code> brings
+everything back.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

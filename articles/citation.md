@@ -3,7 +3,7 @@
 Please cite the package and the article.
 
 Cordero, E. (2026). *pointcoral: Local Point-Count Processing for Coral
-Photoquadrats*. R package version 0.2.0.
+Photoquadrats*. R package version 0.3.0.
 <https://doi.org/10.32614/CRAN.package.pointcoral>
 
 Cordero, E., and Sherman, C. E. (2026). Dense Benthic Maps of Mesophotic

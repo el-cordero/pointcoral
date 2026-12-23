@@ -120,3 +120,14 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   outline: 2px solid var(--pc-coral);
   outline-offset: 2px;
 }
+
+/* App screenshots are white, so they need an edge. */
+img[src*="/app-"], img[src^="figures/app-"], img[src$="app.jpg"] {
+  border: 1px solid #dfe5e8;
+  border-radius: 6px;
+}
+figcaption, .figcaption, p.caption {
+  color: #5b6b73;
+  font-size: 0.92rem;
+  margin: 0.4rem 0 1.4rem;
+}

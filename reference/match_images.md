@@ -1,9 +1,12 @@
 # Match CPCe point rows to image files
 
 Matches `image_file` values in a point table to files under
-`image_root`. Image dimensions are filled in, and pixel coordinates are
-recalculated from the CPCe coordinates whenever CPCe and image
-dimensions are available.
+`image_root`. Projects often hold several photos with the same file
+name, such as cropped and uncropped copies. When a name is repeated, the
+photo in the same folder as the source point file is used. If there is
+none, the photo whose shape matches the annotated image is used. A
+warning lists names that are still ambiguous. Matching ignores upper and
+lower case.
 
 ## Usage
 
@@ -28,6 +31,12 @@ match_images(points, image_root, image_col = "image_file")
 ## Value
 
 A point table with `image_path`, `image_width`, and `image_height`.
+
+## Details
+
+Image dimensions are filled in, and pixel coordinates are recalculated
+from the CPCe coordinates whenever CPCe and image dimensions are
+available.
 
 ## Examples
 

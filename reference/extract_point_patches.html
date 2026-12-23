@@ -3,7 +3,7 @@
 The patch is centered on the 0-based pixel (x_px, y_px); for an even
 patch_size that pixel sits just right of and below the geometric center."><meta property="og:description" content="Extracts square image patches centered on CPCe points and writes a manifest.
 The patch is centered on the 0-based pixel (x_px, y_px); for an even
-patch_size that pixel sits just right of and below the geometric center."><meta property="og:image" content="https://el-cordero.github.io/pointcoral/reference/figures/points-to-dense-map.jpg"><meta property="og:image:alt" content="Expert CPCe points on a mesophotic photoquadrat beside the dense benthic map trained from them.
+patch_size that pixel sits just right of and below the geometric center."><meta property="og:image" content="https://el-cordero.github.io/pointcoral/reference/figures/points-to-dense-map.jpg"><meta property="og:image:alt" content="Expert points on a mesophotic photoquadrat beside the dense benthic map trained from them.
 "></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
@@ -12,7 +12,7 @@ patch_size that pixel sits just right of and below the geometric center."><meta 
 
     <a class="navbar-brand me-2" href="../index.html">pointcoral</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -24,11 +24,15 @@ patch_size that pixel sits just right of and below the geometric center."><meta 
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/coordinates-and-qc.html">Coordinates and quality control</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/other-programs.html">Points from other programs</a></li>
+    <li><a class="dropdown-item" href="../articles/photos-and-transects.html">Photos and transects</a></li>
+    <li><a class="dropdown-item" href="../articles/script-workflow.html">CPCe files in a script</a></li>
+    <li><a class="dropdown-item" href="../articles/coordinates-and-qc.html">Coordinates and quality control</a></li>
     <li><a class="dropdown-item" href="../articles/machine-learning-outputs.html">Machine learning outputs</a></li>
     <li><a class="dropdown-item" href="../articles/interpretation-limitations.html">Methods and assumptions</a></li>
     <li><a class="dropdown-item" href="../articles/examples.html">Gallery</a></li>
   </ul></li>
+<li class="nav-item"><a class="nav-link" href="../articles/studio.html">pointcoralstudio</a></li>
 <li class="nav-item"><a class="nav-link" href="../articles/citation.html">Citation</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -119,9 +123,9 @@ with black pixels before cropping.</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 3 × 10</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   patch_path       image_path image_id point_id  x_px  y_px label class_id split</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>            <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> /tmp/RtmpwPwK9N… /home/run… HIW_158…        1    19    11 SPO          2 unsp…</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> /tmp/RtmpwPwK9N… /home/run… HIW_158…        2     6   107 S            1 unsp…</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> /tmp/RtmpwPwK9N… /home/run… HIW_158…        3    26   164 CALG         0 unsp…</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> /tmp/RtmpNR4g2p… /home/run… HIW_158…        1    19    11 SPO          2 unsp…</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> /tmp/RtmpNR4g2p… /home/run… HIW_158…        2     6   107 S            1 unsp…</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> /tmp/RtmpNR4g2p… /home/run… HIW_158…        3    26   164 CALG         0 unsp…</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 1 more variable: patch_size &lt;int&gt;</span></span>
 </code></pre></div>
     </div>

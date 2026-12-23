@@ -89,50 +89,50 @@ run_pointcoral(
 #> ℹ "AA", "PEFL", "SS", and "TURF"
 #> $paths
 #> $paths$points_raw
-#> [1] "/tmp/RtmpwPwK9N/pointcoral-run-example/tables/points_raw.csv"
+#> [1] "/tmp/RtmpNR4g2p/pointcoral-run-example/tables/points_raw.csv"
 #> 
 #> $paths$points_clean
-#> [1] "/tmp/RtmpwPwK9N/pointcoral-run-example/tables/points_clean.csv"
+#> [1] "/tmp/RtmpNR4g2p/pointcoral-run-example/tables/points_clean.csv"
 #> 
 #> $paths$validation_report
-#> [1] "/tmp/RtmpwPwK9N/pointcoral-run-example/tables/validation_report.csv"
+#> [1] "/tmp/RtmpNR4g2p/pointcoral-run-example/tables/validation_report.csv"
 #> 
 #> $paths$crosswalk_check
-#> [1] "/tmp/RtmpwPwK9N/pointcoral-run-example/tables/crosswalk_check.csv"
+#> [1] "/tmp/RtmpNR4g2p/pointcoral-run-example/tables/crosswalk_check.csv"
 #> 
 #> $paths$label_summary
-#> [1] "/tmp/RtmpwPwK9N/pointcoral-run-example/qc/label_summary.csv"
+#> [1] "/tmp/RtmpNR4g2p/pointcoral-run-example/qc/label_summary.csv"
 #> 
 #> $paths$image_summary
-#> [1] "/tmp/RtmpwPwK9N/pointcoral-run-example/tables/image_summary.csv"
+#> [1] "/tmp/RtmpNR4g2p/pointcoral-run-example/tables/image_summary.csv"
 #> 
 #> $paths$site_summary
-#> [1] "/tmp/RtmpwPwK9N/pointcoral-run-example/tables/site_summary.csv"
+#> [1] "/tmp/RtmpNR4g2p/pointcoral-run-example/tables/site_summary.csv"
 #> 
 #> $paths$class_lookup
-#> [1] "/tmp/RtmpwPwK9N/pointcoral-run-example/tables/class_lookup.csv"
+#> [1] "/tmp/RtmpNR4g2p/pointcoral-run-example/tables/class_lookup.csv"
 #> 
 #> $paths$labels
-#> [1] "/tmp/RtmpwPwK9N/pointcoral-run-example/ml/labels.csv"
+#> [1] "/tmp/RtmpNR4g2p/pointcoral-run-example/ml/labels.csv"
 #> 
 #> $paths$class_lookup
-#> [1] "/tmp/RtmpwPwK9N/pointcoral-run-example/ml/class_lookup.csv"
+#> [1] "/tmp/RtmpNR4g2p/pointcoral-run-example/ml/class_lookup.csv"
 #> 
 #> $paths$labels_train
-#> [1] "/tmp/RtmpwPwK9N/pointcoral-run-example/ml/labels_train.csv"
+#> [1] "/tmp/RtmpNR4g2p/pointcoral-run-example/ml/labels_train.csv"
 #> 
 #> $paths$labels_val
-#> [1] "/tmp/RtmpwPwK9N/pointcoral-run-example/ml/labels_val.csv"
+#> [1] "/tmp/RtmpNR4g2p/pointcoral-run-example/ml/labels_val.csv"
 #> 
 #> $paths$labels_test
-#> [1] "/tmp/RtmpwPwK9N/pointcoral-run-example/ml/labels_test.csv"
+#> [1] "/tmp/RtmpNR4g2p/pointcoral-run-example/ml/labels_test.csv"
 #> 
 #> $paths$split_check
-#> [1] "/tmp/RtmpwPwK9N/pointcoral-run-example/ml/split_check.csv"
+#> [1] "/tmp/RtmpNR4g2p/pointcoral-run-example/ml/split_check.csv"
 #> 
 #> 
 #> $points_raw
-#> # A tibble: 200 × 42
+#> # A tibble: 200 × 43
 #>    project_id site  transect survey_date image_id image_file image_path point_id
 #>    <chr>      <chr> <chr>    <date>      <chr>    <chr>      <chr>         <int>
 #>  1 NA         Hole… NA       NA          HIW_158… HIW_158_W… /home/run…        1
@@ -146,7 +146,7 @@ run_pointcoral(
 #>  9 NA         Hole… NA       NA          HIW_158… HIW_158_W… /home/run…        9
 #> 10 NA         Hole… NA       NA          HIW_158… HIW_158_W… /home/run…       10
 #> # ℹ 190 more rows
-#> # ℹ 34 more variables: cpce_x <dbl>, cpce_y <dbl>, cpce_width <dbl>,
+#> # ℹ 35 more variables: cpce_x <dbl>, cpce_y <dbl>, cpce_width <dbl>,
 #> #   cpce_height <dbl>, image_width <int>, image_height <int>, x_px <int>,
 #> #   y_px <int>, raw_code <chr>, raw_label <chr>, full_label <chr>,
 #> #   clean_label <chr>, label_class <chr>, major_category <chr>, ml_class <chr>,
@@ -154,7 +154,7 @@ run_pointcoral(
 #> #   cpce_note_type <chr>, depth_m <dbl>, cpc_file <chr>, codefile_path <chr>, …
 #> 
 #> $points_clean
-#> # A tibble: 200 × 42
+#> # A tibble: 200 × 43
 #>    project_id site  transect survey_date image_id image_file image_path point_id
 #>    <chr>      <chr> <chr>    <date>      <chr>    <chr>      <chr>         <int>
 #>  1 NA         Hole… NA       NA          HIW_158… HIW_158_W… /home/run…        1
@@ -168,7 +168,7 @@ run_pointcoral(
 #>  9 NA         Hole… NA       NA          HIW_158… HIW_158_W… /home/run…        9
 #> 10 NA         Hole… NA       NA          HIW_158… HIW_158_W… /home/run…       10
 #> # ℹ 190 more rows
-#> # ℹ 34 more variables: cpce_x <dbl>, cpce_y <dbl>, cpce_width <dbl>,
+#> # ℹ 35 more variables: cpce_x <dbl>, cpce_y <dbl>, cpce_width <dbl>,
 #> #   cpce_height <dbl>, image_width <int>, image_height <int>, x_px <int>,
 #> #   y_px <int>, raw_code <chr>, raw_label <chr>, full_label <chr>,
 #> #   clean_label <chr>, label_class <chr>, major_category <chr>, ml_class <chr>,

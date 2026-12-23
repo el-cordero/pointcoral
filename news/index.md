@@ -1,6 +1,94 @@
 # Changelog
 
+## pointcoral 0.3.0
+
+pointcoral now covers the whole job, from photos to results, and works
+with any point count program.
+
+### New
+
+- Projects keep a study in one numbered folder. Every change is saved at
+  once, with an edit history, undo, and backups. See
+  [`create_project()`](https://el-cordero.github.io/pointcoral/reference/create_project.md).
+- [`import_points()`](https://el-cordero.github.io/pointcoral/reference/import_points.md)
+  and
+  [`add_points()`](https://el-cordero.github.io/pointcoral/reference/add_points.md)
+  read CPCe files, CPCe workbooks, CoralNet files, and tables from any
+  other program.
+- [`read_label_list()`](https://el-cordero.github.io/pointcoral/reference/read_label_list.md)
+  reads CPCe code files and label tables.
+  [`group_labels()`](https://el-cordero.github.io/pointcoral/reference/group_labels.md)
+  and
+  [`set_groups()`](https://el-cordero.github.io/pointcoral/reference/set_labels.md)
+  let you decide the categories, and keep several sets of them.
+- [`place_points()`](https://el-cordero.github.io/pointcoral/reference/place_points.md)
+  places random, stratified, or gridded points on new photos.
+- [`plot_contact_sheet()`](https://el-cordero.github.io/pointcoral/reference/plot_contact_sheet.md),
+  [`arrange_strip()`](https://el-cordero.github.io/pointcoral/reference/arrange_strip.md),
+  [`draw_strip()`](https://el-cordero.github.io/pointcoral/reference/draw_strip.md),
+  and
+  [`locate_on_strip()`](https://el-cordero.github.io/pointcoral/reference/draw_strip.md)
+  show photos together, line up overlapping neighbors, and find points
+  counted twice.
+- [`cut_transect()`](https://el-cordero.github.io/pointcoral/reference/cut_transect.md)
+  cuts a mosaic into quadrats.
+  [`plan_quadrats()`](https://el-cordero.github.io/pointcoral/reference/plan_quadrats.md)
+  makes a field sheet.
+- [`check_photos()`](https://el-cordero.github.io/pointcoral/reference/check_photos.md)
+  finds dark, blurry, damaged, and repeated photos.
+  [`correct_color()`](https://el-cordero.github.io/pointcoral/reference/correct_color.md)
+  reduces the blue and green cast.
+- [`photo_scale()`](https://el-cordero.github.io/pointcoral/reference/photo_scale.md),
+  [`measure_length()`](https://el-cordero.github.io/pointcoral/reference/photo_scale.md),
+  and
+  [`measure_area()`](https://el-cordero.github.io/pointcoral/reference/photo_scale.md)
+  measure on photos. In a project,
+  [`add_measurement()`](https://el-cordero.github.io/pointcoral/reference/set_photo_scale.md)
+  and
+  [`update_measurement()`](https://el-cordero.github.io/pointcoral/reference/set_photo_scale.md)
+  keep outlines and lengths. They can be drawn before a scale is set,
+  and are then reported as a share of the photo or in pixels.
+- [`find_issues()`](https://el-cordero.github.io/pointcoral/reference/project_status.md)
+  lists what needs attention in a project, and
+  [`project_steps()`](https://el-cordero.github.io/pointcoral/reference/project_status.md)
+  what is done and what comes next.
+- [`preview_points()`](https://el-cordero.github.io/pointcoral/reference/preview_points.md)
+  shows what is in point files before you import them.
+- [`note_points()`](https://el-cordero.github.io/pointcoral/reference/move_points.md)
+  adds notes to points, such as a disease code.
+- [`summarize_notes()`](https://el-cordero.github.io/pointcoral/reference/summarize_notes.md),
+  [`summarize_diversity()`](https://el-cordero.github.io/pointcoral/reference/summarize_diversity.md),
+  and
+  [`plan_sample_size()`](https://el-cordero.github.io/pointcoral/reference/plan_sample_size.md).
+- [`write_results()`](https://el-cordero.github.io/pointcoral/reference/write_results.md)
+  writes one Excel workbook, and
+  [`write_report()`](https://el-cordero.github.io/pointcoral/reference/write_report.md)
+  a report in HTML or Word.
+
+### Fixed
+
+- The example crosswalk had wrong or incomplete names for 19 codes. For
+  example, `AP` is *Acropora palmata*, `MAR` is *Manicina areolata*, and
+  `ML` is *Mycetophyllia lamarckiana*. All names now match the source
+  list. `AMP`, `HALI`, and `POR`, which that list places in more than
+  one category, are kept separate so that you can group them. The class
+  IDs of `AMP` and `POR` changed.
+- Photos are found whatever the case of their file extension. When a
+  photo name occurs in several folders, the photo beside the point file
+  is used.
+- Photos renamed after labeling in CPCe are recognized by their exact
+  size.
+- Two files with the same points for one photo are counted once, with a
+  warning.
+- Damaged `.cpc` files and photos are named in a clear message and do
+  not stop the rest.
+- Points on the border of a CPCe photo no longer fall one pixel outside
+  it.
+- Long runs over many photos no longer stall when image memory fills up.
+
 ## pointcoral 0.2.0
+
+CRAN release: 2026-12-21
 
 This release corrects several behaviours that changed results in 0.1.0.
 Re-run analyses made with 0.1.0 before comparing them with new output.

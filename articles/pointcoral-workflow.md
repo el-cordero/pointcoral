@@ -1,248 +1,139 @@
 # Get started with pointcoral
 
-This guide walks through a full analysis with the two CPCe files and
-photos that come with the package. Each step writes to a temporary
-folder.
+A project keeps one study in one folder. Everything is saved as you go.
+
+## The project folder
 
 ``` r
 
 library(pointcoral)
+
+project <- create_project(file.path(tempdir(), "My_Reef"))
+list.files(project$path)
+#>  [1] "1_photos"             "2_original_data"      "3_points"            
+#>  [4] "4_quality_check"      "5_composites"         "6_results"           
+#>  [7] "7_exports"            "Open_project.R"       "project_settings.csv"
+#> [10] "START_HERE.html"
+```
+
+Open `START_HERE.html` to see what is done and what comes next. The
+numbered folders follow the order of the work. Files you import are
+copied to `2_original_data` and never change.
+
+## Import points and photos
+
+[`add_points()`](https://el-cordero.github.io/pointcoral/reference/add_points.md)
+reads CPCe files, CPCe workbooks, CoralNet files, and tables from any
+other program. Photos in the same folder are found by name.
+
+``` r
+
 example_dir <- system.file("extdata", package = "pointcoral")
+
+project <- add_points(project, example_dir)
+project
+#> My_Reef
+#> /tmp/RtmppBzCdf/My_Reef
+#> • 2 photos, 0 reviewed
+#> • 200 points, 0 without a label, 0 flagged
+#> • 15 labels, 0 edits
 ```
 
-## 1. Import
+For another program, say which column holds what. See [Points from other
+programs](https://el-cordero.github.io/pointcoral/articles/other-programs.html).
 
-[`read_cpce_folder()`](https://el-cordero.github.io/pointcoral/reference/read_cpce_folder.md)
-reads every `.cpc` file in a folder. With `image_root` it also finds
-each photo by file name and converts CPCe coordinates to pixels.
+To start from photos alone, use
+[`add_photos()`](https://el-cordero.github.io/pointcoral/reference/add_photos.md)
+and then
+[`place_points()`](https://el-cordero.github.io/pointcoral/reference/place_points.md).
+
+## Describe the photos
+
+Site, transect, and depth decide how cover is averaged. Take them from
+the photo names or from a table.
 
 ``` r
 
-points_raw <- read_cpce_folder(
-  example_dir,
-  image_root = example_dir,
-  recursive = FALSE
-)
-nrow(points_raw)
-#> [1] 200
-
-knitr::kable(head(points_raw[c(
-  "image_id", "site", "depth_m", "point_id", "cpce_x", "cpce_y", "x_px", "y_px", "raw_label"
-)], 5))
+project <- set_photo_info(project, pattern = "^(.*)-[0-9]+$", fields = "transect")
+project$photos[c("image_id", "site", "transect", "depth_m")]
+#> # A tibble: 2 × 4
+#>   image_id      site             transect    depth_m
+#>   <chr>         <chr>            <chr>         <dbl>
+#> 1 HIW_158_W_U-1 Hole in the Wall HIW_158_W_U      48
+#> 2 H_211_E_U-1   Hoyo Terrace     H_211_E_U        67
 ```
 
-| image_id | site | depth_m | point_id | cpce_x | cpce_y | x_px | y_px | raw_label |
-|:---|:---|---:|---:|---:|---:|---:|---:|:---|
-| HIW_158_W_U-1 | Hole in the Wall | 48 | 1 | 982 | 567 | 19 | 11 | SPO |
-| HIW_158_W_U-1 | Hole in the Wall | 48 | 2 | 351 | 5422 | 6 | 107 | S |
-| HIW_158_W_U-1 | Hole in the Wall | 48 | 3 | 1336 | 8356 | 26 | 164 | CALG |
-| HIW_158_W_U-1 | Hole in the Wall | 48 | 4 | 3497 | 10228 | 69 | 201 | SPO |
-| HIW_158_W_U-1 | Hole in the Wall | 48 | 5 | 1292 | 12293 | 25 | 242 | SPO |
+## Name and group the labels
 
-Site and depth come from the folder names stored in the old CPCe image
-paths (`.../Hole in the Wall/48 meters/...`). Pixel positions count from
-0 at the top left corner of the photo.
-
-## 2. Add sampling structure
-
-CPCe files do not record which transect a photo belongs to. Add it from
-the file names, or from a table with one row per image.
+[`set_labels()`](https://el-cordero.github.io/pointcoral/reference/set_labels.md)
+reads your code list.
+[`set_groups()`](https://el-cordero.github.io/pointcoral/reference/set_labels.md)
+puts labels into the categories you want in the results. A label that
+you leave out stays on its own, and you can regroup at any time.
 
 ``` r
 
-points_raw <- add_image_metadata(
-  points_raw,
-  pattern = "^(.*)-([0-9]+)$",
-  fields = c("transect", "frame")
-)
-unique(points_raw[c("image_id", "site", "transect")])
-#> # A tibble: 2 × 3
-#>   image_id      site             transect   
-#>   <chr>         <chr>            <chr>      
-#> 1 HIW_158_W_U-1 Hole in the Wall HIW_158_W_U
-#> 2 H_211_E_U-1   Hoyo Terrace     H_211_E_U
-```
+project <- set_labels(project, file.path(example_dir, "pointcoral_example_crosswalk.csv"))
 
-A table works the same way.
-
-``` r
-
-points_raw <- add_image_metadata(points_raw, metadata = "image_metadata.csv")
-```
-
-## 3. Check the points
-
-``` r
-
-validate_points(points_raw)
-#> # A tibble: 1 × 4
-#>   check severity     n details                      
-#>   <chr> <chr>    <int> <chr>                        
-#> 1 ok    info         0 No validation issues detected
-```
-
-Look at an overlay for at least a few images before going further.
-Points should sit on the features their labels describe.
-
-``` r
-
-one_image <- points_raw[points_raw$image_id == "H_211_E_U-1", ]
-plot_points_on_image(
-  one_image$image_path[1], one_image,
-  label_col = "raw_label", point_size = 6
+project <- set_groups(
+  project,
+  list(
+    Coral = c("AA", "MFRN", "MME"),
+    Algae = c("CALG", "LOBO", "MICR", "PEYS", "PEFL", "PEGI", "PEME", "TURF"),
+    Sediment = c("S", "P")
+  ),
+  grouping = "Simple"
 )
 ```
 
-![Photoquadrat with numbered CPCe points and their labels drawn on
-top.](pointcoral-workflow_files/figure-html/overlay-1.png)
+## Fix points
 
-[`write_qc_overlays()`](https://el-cordero.github.io/pointcoral/reference/write_qc_overlays.md)
-writes one of these for every image.
-
-## 4. Standardize labels
-
-A crosswalk maps the short CPCe codes to full names, broad categories,
-and classes for model training. The bundled crosswalk is an example.
-Build your own from your CPCe code file.
+Every edit is saved with the old value, the time, and the reason.
 
 ``` r
 
-crosswalk <- read_label_crosswalk(
-  file.path(example_dir, "pointcoral_example_crosswalk.csv")
-)
-check_crosswalk(points_raw, crosswalk) |> dplyr::count(issue_type)
-#> # A tibble: 2 × 2
-#>   issue_type           n
-#>   <chr>            <int>
-#> 1 excluded_class       3
-#> 2 unused_in_points   101
-
-points <- standardize_labels(points_raw, crosswalk)
-knitr::kable(head(points[c("raw_label", "full_label", "major_category", "class_id")], 5))
+project <- relabel_points(project, "H_211_E_U-1", 8, "P", reason = "Second look")
+project <- flag_points(project, "H_211_E_U-1", 9, note = "Check with an expert")
+project <- undo_edit(project)
+project$history[c("action", "point_id", "old_label", "new_label", "reason", "undone")]
+#> # A tibble: 2 × 6
+#>   action  point_id old_label new_label reason      undone
+#>   <chr>      <int> <chr>     <chr>     <chr>       <lgl> 
+#> 1 relabel        8 S         P         Second look FALSE 
+#> 2 flag           9 S         S         NA          TRUE
 ```
 
-| raw_label | full_label      | major_category               | class_id |
-|:----------|:----------------|:-----------------------------|---------:|
-| SPO       | Sponge          | SPONGES (S)                  |        2 |
-| S         | Sand            | SAND, PAVEMENT, RUBBLE (SPR) |        8 |
-| CALG      | Coralline algae | CORALLINE ALGAE (CA)         |        7 |
-| SPO       | Sponge          | SPONGES (S)                  |        2 |
-| SPO       | Sponge          | SPONGES (S)                  |        2 |
-
-The raw codes stay in the table. Use `unknown_action = "error"` to stop
-on any code the crosswalk does not cover.
-
-## 5. Summarize cover
-
-Image cover is the share of points in each class. Points with no label,
-and classes marked `include_in_analysis = FALSE` in the crosswalk (tape,
-wand, and shadow in the example), are left out of both the count and the
-total.
+## Write results
 
 ``` r
 
-image_cover <- summarize_images(points, class_col = "major_category")
-knitr::kable(head(image_cover, 6), digits = 1)
+results <- write_results(project, grouping = "Simple")
+
+cover <- results[["Cover by site"]]
+knitr::kable(cover[c("site", "category", "n_photos", "percent", "se_percent")], digits = 1)
 ```
 
-| site | transect | image_id | major_category | n | n_points | n_excluded | percent |
-|:---|:---|:---|:---|---:|---:|---:|---:|
-| Hole in the Wall | HIW_158_W_U | HIW_158_W_U-1 | CORAL (C) | 5 | 100 | 0 | 5 |
-| Hole in the Wall | HIW_158_W_U | HIW_158_W_U-1 | CORALLINE ALGAE (CA) | 18 | 100 | 0 | 18 |
-| Hole in the Wall | HIW_158_W_U | HIW_158_W_U-1 | MACROALGAE (MA) | 11 | 100 | 0 | 11 |
-| Hole in the Wall | HIW_158_W_U | HIW_158_W_U-1 | PEYSSONNELIACEAE | 16 | 100 | 0 | 16 |
-| Hole in the Wall | HIW_158_W_U | HIW_158_W_U-1 | SAND, PAVEMENT, RUBBLE (SPR) | 23 | 100 | 0 | 23 |
-| Hole in the Wall | HIW_158_W_U | HIW_158_W_U-1 | SPONGES (S) | 27 | 100 | 0 | 27 |
+| site             | category            | n_photos | percent | se_percent |
+|:-----------------|:--------------------|---------:|--------:|-----------:|
+| Hole in the Wall | Algae               |        1 |      45 |         NA |
+| Hole in the Wall | Coral               |        1 |       4 |         NA |
+| Hole in the Wall | Sediment            |        1 |      23 |         NA |
+| Hole in the Wall | Siderastrea siderea |        1 |       1 |         NA |
+| Hole in the Wall | Sponge              |        1 |      27 |         NA |
+| Hoyo Terrace     | Algae               |        1 |      27 |         NA |
+| Hoyo Terrace     | Coral               |        1 |       5 |         NA |
+| Hoyo Terrace     | Sediment            |        1 |      51 |         NA |
+| Hoyo Terrace     | Siderastrea siderea |        1 |       0 |         NA |
+| Hoyo Terrace     | Sponge              |        1 |      17 |         NA |
 
-Transect and site summaries average the image values and report the
-standard error across images.
+The same tables are in `6_results/Results.xlsx`, with a chart beside
+them.
+[`write_report()`](https://el-cordero.github.io/pointcoral/reference/write_report.md)
+adds a report with methods text, and
+[`export_points()`](https://el-cordero.github.io/pointcoral/reference/export_points.md)
+writes files for CoralNet and model training. Each example site has one
+photo, so the standard error is missing here.
 
-``` r
-
-site_cover <- summarize_sites(points, class_col = "major_category")
-cols <- c("site", "major_category", "n_units", "percent", "se_percent")
-knitr::kable(head(site_cover[cols], 6), digits = 1)
-```
-
-| site             | major_category               | n_units | percent | se_percent |
-|:-----------------|:-----------------------------|--------:|--------:|-----------:|
-| Hole in the Wall | CORAL (C)                    |       1 |       5 |         NA |
-| Hole in the Wall | CORALLINE ALGAE (CA)         |       1 |      18 |         NA |
-| Hole in the Wall | MACROALGAE (MA)              |       1 |      11 |         NA |
-| Hole in the Wall | PEYSSONNELIACEAE             |       1 |      16 |         NA |
-| Hole in the Wall | SAND, PAVEMENT, RUBBLE (SPR) |       1 |      23 |         NA |
-| Hole in the Wall | SPONGES (S)                  |       1 |      27 |         NA |
-
-Each example site has one image, so the standard error is missing here.
-
-## 6. Prepare training data
-
-Split by transect so that overlapping photos never end up on both sides
-of a train and test split.
-
-``` r
-
-points_split <- split_ml_points(
-  points,
-  split_by = "transect",
-  train = 0.5, val = 0, test = 0.5,
-  seed = 10
-)
-ml_points <- make_ml_points(points_split, class_col = "ml_class")
-table(ml_points$split)
-#> 
-#>  test train 
-#>   100   100
-```
-
-From here you can write point tables, image patches, and sparse masks.
-The [machine learning
-article](https://el-cordero.github.io/pointcoral/articles/machine-learning-outputs.html)
-covers each one.
-
-## 7. Run everything at once
-
-[`run_pointcoral()`](https://el-cordero.github.io/pointcoral/reference/run_pointcoral.md)
-repeats these steps and writes an organized output folder.
-
-``` r
-
-out_dir <- tempfile("pointcoral-")
-result <- run_pointcoral(
-  cpce_dir = example_dir,
-  image_root = example_dir,
-  out_dir = out_dir,
-  crosswalk_path = file.path(example_dir, "pointcoral_example_crosswalk.csv"),
-  recursive = FALSE,
-  make_patches = FALSE,
-  make_qc = FALSE,
-  metadata = unique(points_raw[c("image_id", "transect")]),
-  train = 0.5, val = 0, test = 0.5
-)
-list.files(out_dir, recursive = TRUE)
-#>  [1] "ml/class_lookup.csv"                    
-#>  [2] "ml/labels_test.csv"                     
-#>  [3] "ml/labels_train.csv"                    
-#>  [4] "ml/labels_val.csv"                      
-#>  [5] "ml/labels.csv"                          
-#>  [6] "ml/split_check.csv"                     
-#>  [7] "qc/label_summary.csv"                   
-#>  [8] "tables/class_lookup.csv"                
-#>  [9] "tables/crosswalk_check.csv"             
-#> [10] "tables/image_summary_clean_label.csv"   
-#> [11] "tables/image_summary_ml_class.csv"      
-#> [12] "tables/image_summary.csv"               
-#> [13] "tables/points_clean.csv"                
-#> [14] "tables/points_raw.csv"                  
-#> [15] "tables/site_summary_clean_label.csv"    
-#> [16] "tables/site_summary_ml_class.csv"       
-#> [17] "tables/site_summary.csv"                
-#> [18] "tables/transect_summary_clean_label.csv"
-#> [19] "tables/transect_summary_ml_class.csv"   
-#> [20] "tables/transect_summary.csv"            
-#> [21] "tables/validation_report.csv"
-```
-
-The output folder is marked so that a later
-[`read_cpce_folder()`](https://el-cordero.github.io/pointcoral/reference/read_cpce_folder.md)
-will not read it back in as data.
+Close R whenever you like.
+[`open_project()`](https://el-cordero.github.io/pointcoral/reference/open_project.md)
+brings everything back.

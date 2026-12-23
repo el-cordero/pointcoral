@@ -1,32 +1,27 @@
 # pointcoral
 
-pointcoral reads Coral Point Count with Excel extensions (CPCe)
-annotations and turns them into tidy point tables, percent cover
-summaries, quality control overlays, and training data for image models.
-Everything runs in R on your own files.
-
-![Three panels of a mesophotic photoquadrat. Left, expert CPCe points
-colored by class. Middle, a dense benthic map predicted from those
-points. Right, the map over the
-photo.](reference/figures/points-to-dense-map.jpg)
-
-_(Expert CPCe points (left) were exported with pointcoral and used to train a dense benthic map (middle, right) in [Cordero and Sherman (2026)](https://doi.org/10.3390/jmse14232318).)
+pointcoral takes photoquadrats from point count to results. Label points
+or import them from CPCe, CoralNet, or any other program, check them
+against the photos, and get percent cover tables, figures, and training
+data for image models. Everything stays on your computer.
 
 ## Installation
 
+Version 0.3.0 is the development version, described on this website.
+Install it from GitHub:
+
 ``` r
 
-install.packages("pointcoral")
-
-# development version
 # install.packages("pak")
 pak::pak("el-cordero/pointcoral")
 ```
 
+CRAN has the older version 0.2.0 until 0.3.0 is accepted there. It does
+not have project folders, the results workbook, or reports.
+
 ## Example
 
-The package ships with two CPCe files, their photos, and an example
-crosswalk.
+The package comes with two CPCe files and their photos.
 
 ``` r
 
@@ -34,15 +29,14 @@ library(pointcoral)
 
 ex <- system.file("extdata", package = "pointcoral")
 
-points <- read_cpce_folder(ex, image_root = ex, recursive = FALSE) |>
-  add_image_metadata(pattern = "^(.*)-([0-9]+)$", fields = c("transect", "frame"))
+project <- create_project(file.path(tempdir(), "My_Reef"))
+project <- add_points(project, ex)
+project <- set_labels(project, file.path(ex, "pointcoral_example_crosswalk.csv"))
 
-crosswalk <- read_label_crosswalk(file.path(ex, "pointcoral_example_crosswalk.csv"))
-points <- standardize_labels(points, crosswalk)
-
-summarize_sites(points, class_col = "major_category")[, c("site", "major_category", "percent")]
+results <- write_results(project)
+results[["Cover by site"]][c("site", "category", "percent")]
 #> # A tibble: 12 × 3
-#>    site             major_category               percent
+#>    site             category                     percent
 #>    <chr>            <chr>                          <dbl>
 #>  1 Hole in the Wall CORAL (C)                          5
 #>  2 Hole in the Wall CORALLINE ALGAE (CA)              18
@@ -58,29 +52,33 @@ summarize_sites(points, class_col = "major_category")[, c("site", "major_categor
 #> 12 Hoyo Terrace     SPONGES (S)                       17
 ```
 
-One call writes the full set of tables, overlays, labels, patches, and
-masks.
-
-``` r
-
-run_pointcoral(
-  cpce_dir = "cpce_files",
-  image_root = "photos",
-  out_dir = "pointcoral_output",
-  crosswalk_path = "crosswalk.csv",
-  metadata = "image_metadata.csv"
-)
-```
+Each project is one folder with numbered subfolders. Open
+`START_HERE.html` in it to see what is done and what comes next.
 
 ## Main functions
 
 | Step | Functions |
 |:---|:---|
-| Import | [`read_cpce_file()`](https://el-cordero.github.io/pointcoral/reference/read_cpce_file.md), [`read_cpce_folder()`](https://el-cordero.github.io/pointcoral/reference/read_cpce_folder.md), [`read_cpce_output_raw_tabs()`](https://el-cordero.github.io/pointcoral/reference/read_cpce_output_raw_tabs.md) |
-| Organize | [`add_image_metadata()`](https://el-cordero.github.io/pointcoral/reference/add_image_metadata.md), [`read_label_crosswalk()`](https://el-cordero.github.io/pointcoral/reference/read_label_crosswalk.md), [`standardize_labels()`](https://el-cordero.github.io/pointcoral/reference/standardize_labels.md) |
-| Check | [`validate_points()`](https://el-cordero.github.io/pointcoral/reference/validate_points.md), [`check_crosswalk()`](https://el-cordero.github.io/pointcoral/reference/check_crosswalk.md), [`write_qc_overlays()`](https://el-cordero.github.io/pointcoral/reference/write_qc_overlays.md) |
-| Summarize | [`summarize_images()`](https://el-cordero.github.io/pointcoral/reference/summarize_images.md), [`summarize_transects()`](https://el-cordero.github.io/pointcoral/reference/summarize_transects.md), [`summarize_sites()`](https://el-cordero.github.io/pointcoral/reference/summarize_sites.md) |
-| Export | [`make_ml_points()`](https://el-cordero.github.io/pointcoral/reference/make_ml_points.md), [`split_ml_points()`](https://el-cordero.github.io/pointcoral/reference/split_ml_points.md), [`extract_point_patches()`](https://el-cordero.github.io/pointcoral/reference/extract_point_patches.md), [`make_sparse_masks()`](https://el-cordero.github.io/pointcoral/reference/make_sparse_masks.md), [`export_coralnet_points()`](https://el-cordero.github.io/pointcoral/reference/export_coralnet_points.md) |
+| Import | [`add_points()`](https://el-cordero.github.io/pointcoral/reference/add_points.md), [`add_photos()`](https://el-cordero.github.io/pointcoral/reference/add_photos.md), [`import_points()`](https://el-cordero.github.io/pointcoral/reference/import_points.md), [`read_cpce_folder()`](https://el-cordero.github.io/pointcoral/reference/read_cpce_folder.md) |
+| Label | [`place_points()`](https://el-cordero.github.io/pointcoral/reference/place_points.md), [`relabel_points()`](https://el-cordero.github.io/pointcoral/reference/move_points.md), [`move_points()`](https://el-cordero.github.io/pointcoral/reference/move_points.md), [`undo_edit()`](https://el-cordero.github.io/pointcoral/reference/move_points.md) |
+| Name and group | [`set_labels()`](https://el-cordero.github.io/pointcoral/reference/set_labels.md), [`set_groups()`](https://el-cordero.github.io/pointcoral/reference/set_labels.md), [`set_photo_info()`](https://el-cordero.github.io/pointcoral/reference/set_photo_info.md) |
+| Check | [`find_issues()`](https://el-cordero.github.io/pointcoral/reference/project_status.md), [`check_photos()`](https://el-cordero.github.io/pointcoral/reference/check_photos.md), [`write_overlays()`](https://el-cordero.github.io/pointcoral/reference/write_overlays.md), [`validate_points()`](https://el-cordero.github.io/pointcoral/reference/validate_points.md) |
+| Photos | [`plot_contact_sheet()`](https://el-cordero.github.io/pointcoral/reference/plot_contact_sheet.md), [`arrange_strip()`](https://el-cordero.github.io/pointcoral/reference/arrange_strip.md), [`cut_transect()`](https://el-cordero.github.io/pointcoral/reference/cut_transect.md), [`correct_color()`](https://el-cordero.github.io/pointcoral/reference/correct_color.md), [`measure_area()`](https://el-cordero.github.io/pointcoral/reference/photo_scale.md) |
+| Results | [`write_results()`](https://el-cordero.github.io/pointcoral/reference/write_results.md), [`write_report()`](https://el-cordero.github.io/pointcoral/reference/write_report.md), [`summarize_sites()`](https://el-cordero.github.io/pointcoral/reference/summarize_sites.md), [`summarize_diversity()`](https://el-cordero.github.io/pointcoral/reference/summarize_diversity.md) |
+| Export | [`export_points()`](https://el-cordero.github.io/pointcoral/reference/export_points.md), [`write_pointcoral_dataset()`](https://el-cordero.github.io/pointcoral/reference/write_pointcoral_dataset.md) |
+
+![Three panels of a mesophotic photoquadrat. Left, expert points colored
+by class. Middle, a dense benthic map predicted from those points.
+Right, the map over the
+photo.](reference/figures/points-to-dense-map.jpg)
+
+_(Expert points (left) were exported with pointcoral and used to train a dense benthic map (middle, right) in [Cordero and Sherman (2026)](https://doi.org/10.3390/jmse14232318).)
+
+## Working with the mouse
+
+A companion package,
+[pointcoralstudio](https://el-cordero.github.io/pointcoral/articles/studio.html),
+does the same work with the mouse. It is not available yet.
 
 ## Citation
 

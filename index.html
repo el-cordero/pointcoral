@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>pointcoral: CPCe point counts in R • pointcoral</title>
+<title>pointcoral: point counts on photoquadrats • pointcoral</title>
 <!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="favicon-96x96.png">
 <link rel="icon" type="”image/svg+xml”" href="favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -15,13 +15,13 @@
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><link href="extra.css" rel="stylesheet">
-<meta property="og:title" content="pointcoral: CPCe point counts in R">
-<meta name="description" content="Read CPCe point annotations, check them against the photos, calculate percent cover, and export training data for image models.
+<meta property="og:title" content="pointcoral: point counts on photoquadrats">
+<meta name="description" content="Label photoquadrats or import points from any program, check them against the photos, calculate percent cover, and export training data.
 ">
-<meta property="og:description" content="Read CPCe point annotations, check them against the photos, calculate percent cover, and export training data for image models.
+<meta property="og:description" content="Label photoquadrats or import points from any program, check them against the photos, calculate percent cover, and export training data.
 ">
 <meta property="og:image" content="https://el-cordero.github.io/pointcoral/reference/figures/points-to-dense-map.jpg">
-<meta property="og:image:alt" content="Expert CPCe points on a mesophotic photoquadrat beside the dense benthic map trained from them.
+<meta property="og:image:alt" content="Expert points on a mesophotic photoquadrat beside the dense benthic map trained from them.
 ">
 </head>
 <body>
@@ -32,7 +32,7 @@
 
     <a class="navbar-brand me-2" href="index.html">pointcoral</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -46,12 +46,16 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="articles/coordinates-and-qc.html">Coordinates and quality control</a></li>
+<li><a class="dropdown-item" href="articles/other-programs.html">Points from other programs</a></li>
+    <li><a class="dropdown-item" href="articles/photos-and-transects.html">Photos and transects</a></li>
+    <li><a class="dropdown-item" href="articles/script-workflow.html">CPCe files in a script</a></li>
+    <li><a class="dropdown-item" href="articles/coordinates-and-qc.html">Coordinates and quality control</a></li>
     <li><a class="dropdown-item" href="articles/machine-learning-outputs.html">Machine learning outputs</a></li>
     <li><a class="dropdown-item" href="articles/interpretation-limitations.html">Methods and assumptions</a></li>
     <li><a class="dropdown-item" href="articles/examples.html">Gallery</a></li>
   </ul>
 </li>
+<li class="nav-item"><a class="nav-link" href="articles/studio.html">pointcoralstudio</a></li>
 <li class="nav-item"><a class="nav-link" href="articles/citation.html">Citation</a></li>
 <li class="nav-item"><a class="nav-link" href="news/index.html">Changelog</a></li>
       </ul>
@@ -74,37 +78,33 @@
 </div>
 <!-- badges: start -->
 
-<p>pointcoral reads Coral Point Count with Excel extensions (CPCe) annotations and turns them into tidy point tables, percent cover summaries, quality control overlays, and training data for image models. Everything runs in R on your own files.</p>
-<p><img src="reference/figures/points-to-dense-map.jpg" alt="Three panels of a mesophotic photoquadrat. Left, expert CPCe points colored by class. Middle, a dense benthic map predicted from those points. Right, the map over the photo." width="100%"></p>
-<p><sub>Expert CPCe points (left) were exported with pointcoral and used to train a dense benthic map (middle, right) in <a href="https://doi.org/10.3390/jmse14232318" class="external-link">Cordero and Sherman (2026)</a>.</sub></p>
+<p>pointcoral takes photoquadrats from point count to results. Label points or import them from CPCe, CoralNet, or any other program, check them against the photos, and get percent cover tables, figures, and training data for image models. Everything stays on your computer.</p>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
+<p>Version 0.3.0 is the development version, described on this website. Install it from GitHub:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"pointcoral"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># development version</span></span>
-<span><span class="co"># install.packages("pak")</span></span>
+<code class="sourceCode R"><span><span class="co"># install.packages("pak")</span></span>
 <span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"el-cordero/pointcoral"</span><span class="op">)</span></span></code></pre></div>
+<p>CRAN has the older version 0.2.0 until 0.3.0 is accepted there. It does not have project folders, the results workbook, or reports.</p>
 </div>
 <div class="section level2">
 <h2 id="example">Example<a class="anchor" aria-label="anchor" href="#example"></a>
 </h2>
-<p>The package ships with two CPCe files, their photos, and an example crosswalk.</p>
+<p>The package comes with two CPCe files and their photos.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://el-cordero.github.io/pointcoral/">pointcoral</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">ex</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, package <span class="op">=</span> <span class="st">"pointcoral"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">points</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/read_cpce_folder.html">read_cpce_folder</a></span><span class="op">(</span><span class="va">ex</span>, image_root <span class="op">=</span> <span class="va">ex</span>, recursive <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="reference/add_image_metadata.html">add_image_metadata</a></span><span class="op">(</span>pattern <span class="op">=</span> <span class="st">"^(.*)-([0-9]+)$"</span>, fields <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"transect"</span>, <span class="st">"frame"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">project</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/create_project.html">create_project</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"My_Reef"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">project</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/add_points.html">add_points</a></span><span class="op">(</span><span class="va">project</span>, <span class="va">ex</span><span class="op">)</span></span>
+<span><span class="va">project</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/set_labels.html">set_labels</a></span><span class="op">(</span><span class="va">project</span>, <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">ex</span>, <span class="st">"pointcoral_example_crosswalk.csv"</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">crosswalk</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/read_label_crosswalk.html">read_label_crosswalk</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">ex</span>, <span class="st">"pointcoral_example_crosswalk.csv"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">points</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/standardize_labels.html">standardize_labels</a></span><span class="op">(</span><span class="va">points</span>, <span class="va">crosswalk</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="reference/summarize_sites.html">summarize_sites</a></span><span class="op">(</span><span class="va">points</span>, class_col <span class="op">=</span> <span class="st">"major_category"</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"site"</span>, <span class="st">"major_category"</span>, <span class="st">"percent"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">results</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/write_results.html">write_results</a></span><span class="op">(</span><span class="va">project</span><span class="op">)</span></span>
+<span><span class="va">results</span><span class="op">[[</span><span class="st">"Cover by site"</span><span class="op">]</span><span class="op">]</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"site"</span>, <span class="st">"category"</span>, <span class="st">"percent"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt; # A tibble: 12 × 3</span></span>
-<span><span class="co">#&gt;    site             major_category               percent</span></span>
+<span><span class="co">#&gt;    site             category                     percent</span></span>
 <span><span class="co">#&gt;    &lt;chr&gt;            &lt;chr&gt;                          &lt;dbl&gt;</span></span>
 <span><span class="co">#&gt;  1 Hole in the Wall CORAL (C)                          5</span></span>
 <span><span class="co">#&gt;  2 Hole in the Wall CORALLINE ALGAE (CA)              18</span></span>
@@ -118,15 +118,7 @@
 <span><span class="co">#&gt; 10 Hoyo Terrace     PEYSSONNELIACEAE                   7</span></span>
 <span><span class="co">#&gt; 11 Hoyo Terrace     SAND, PAVEMENT, RUBBLE (SPR)      51</span></span>
 <span><span class="co">#&gt; 12 Hoyo Terrace     SPONGES (S)                       17</span></span></code></pre></div>
-<p>One call writes the full set of tables, overlays, labels, patches, and masks.</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="reference/run_pointcoral.html">run_pointcoral</a></span><span class="op">(</span></span>
-<span>  cpce_dir <span class="op">=</span> <span class="st">"cpce_files"</span>,</span>
-<span>  image_root <span class="op">=</span> <span class="st">"photos"</span>,</span>
-<span>  out_dir <span class="op">=</span> <span class="st">"pointcoral_output"</span>,</span>
-<span>  crosswalk_path <span class="op">=</span> <span class="st">"crosswalk.csv"</span>,</span>
-<span>  metadata <span class="op">=</span> <span class="st">"image_metadata.csv"</span></span>
-<span><span class="op">)</span></span></code></pre></div>
+<p>Each project is one folder with numbered subfolders. Open <code>START_HERE.html</code> in it to see what is done and what comes next.</p>
 </div>
 <div class="section level2">
 <h2 id="main-functions">Main functions<a class="anchor" aria-label="anchor" href="#main-functions"></a>
@@ -144,35 +136,54 @@
 <tr>
 <td align="left">Import</td>
 <td align="left">
-<code><a href="reference/read_cpce_file.html">read_cpce_file()</a></code>, <code><a href="reference/read_cpce_folder.html">read_cpce_folder()</a></code>, <code><a href="reference/read_cpce_output_raw_tabs.html">read_cpce_output_raw_tabs()</a></code>
+<code><a href="reference/add_points.html">add_points()</a></code>, <code><a href="reference/add_photos.html">add_photos()</a></code>, <code><a href="reference/import_points.html">import_points()</a></code>, <code><a href="reference/read_cpce_folder.html">read_cpce_folder()</a></code>
 </td>
 </tr>
 <tr>
-<td align="left">Organize</td>
+<td align="left">Label</td>
 <td align="left">
-<code><a href="reference/add_image_metadata.html">add_image_metadata()</a></code>, <code><a href="reference/read_label_crosswalk.html">read_label_crosswalk()</a></code>, <code><a href="reference/standardize_labels.html">standardize_labels()</a></code>
+<code><a href="reference/place_points.html">place_points()</a></code>, <code><a href="reference/move_points.html">relabel_points()</a></code>, <code><a href="reference/move_points.html">move_points()</a></code>, <code><a href="reference/move_points.html">undo_edit()</a></code>
+</td>
+</tr>
+<tr>
+<td align="left">Name and group</td>
+<td align="left">
+<code><a href="reference/set_labels.html">set_labels()</a></code>, <code><a href="reference/set_labels.html">set_groups()</a></code>, <code><a href="reference/set_photo_info.html">set_photo_info()</a></code>
 </td>
 </tr>
 <tr>
 <td align="left">Check</td>
 <td align="left">
-<code><a href="reference/validate_points.html">validate_points()</a></code>, <code><a href="reference/check_crosswalk.html">check_crosswalk()</a></code>, <code><a href="reference/write_qc_overlays.html">write_qc_overlays()</a></code>
+<code><a href="reference/project_status.html">find_issues()</a></code>, <code><a href="reference/check_photos.html">check_photos()</a></code>, <code><a href="reference/write_overlays.html">write_overlays()</a></code>, <code><a href="reference/validate_points.html">validate_points()</a></code>
 </td>
 </tr>
 <tr>
-<td align="left">Summarize</td>
+<td align="left">Photos</td>
 <td align="left">
-<code><a href="reference/summarize_images.html">summarize_images()</a></code>, <code><a href="reference/summarize_transects.html">summarize_transects()</a></code>, <code><a href="reference/summarize_sites.html">summarize_sites()</a></code>
+<code><a href="reference/plot_contact_sheet.html">plot_contact_sheet()</a></code>, <code><a href="reference/arrange_strip.html">arrange_strip()</a></code>, <code><a href="reference/cut_transect.html">cut_transect()</a></code>, <code><a href="reference/correct_color.html">correct_color()</a></code>, <code><a href="reference/photo_scale.html">measure_area()</a></code>
+</td>
+</tr>
+<tr>
+<td align="left">Results</td>
+<td align="left">
+<code><a href="reference/write_results.html">write_results()</a></code>, <code><a href="reference/write_report.html">write_report()</a></code>, <code><a href="reference/summarize_sites.html">summarize_sites()</a></code>, <code><a href="reference/summarize_diversity.html">summarize_diversity()</a></code>
 </td>
 </tr>
 <tr>
 <td align="left">Export</td>
 <td align="left">
-<code><a href="reference/make_ml_points.html">make_ml_points()</a></code>, <code><a href="reference/split_ml_points.html">split_ml_points()</a></code>, <code><a href="reference/extract_point_patches.html">extract_point_patches()</a></code>, <code><a href="reference/make_sparse_masks.html">make_sparse_masks()</a></code>, <code><a href="reference/export_coralnet_points.html">export_coralnet_points()</a></code>
+<code><a href="reference/export_points.html">export_points()</a></code>, <code><a href="reference/write_pointcoral_dataset.html">write_pointcoral_dataset()</a></code>
 </td>
 </tr>
 </tbody>
 </table>
+<p><img src="reference/figures/points-to-dense-map.jpg" alt="Three panels of a mesophotic photoquadrat. Left, expert points colored by class. Middle, a dense benthic map predicted from those points. Right, the map over the photo." width="100%"></p>
+<p><sub>Expert points (left) were exported with pointcoral and used to train a dense benthic map (middle, right) in <a href="https://doi.org/10.3390/jmse14232318" class="external-link">Cordero and Sherman (2026)</a>.</sub></p>
+</div>
+<div class="section level2">
+<h2 id="working-with-the-mouse">Working with the mouse<a class="anchor" aria-label="anchor" href="#working-with-the-mouse"></a>
+</h2>
+<p>A companion package, <a href="https://el-cordero.github.io/pointcoral/articles/studio.html">pointcoralstudio</a>, does the same work with the mouse. It is not available yet.</p>
 </div>
 <div class="section level2">
 <h2 id="citation">Citation<a class="anchor" aria-label="anchor" href="#citation"></a>
