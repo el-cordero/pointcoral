@@ -294,7 +294,7 @@ extract_point_patches <- function(points,
       return(empty_manifest)
     }
 
-    img <- magick::image_read(image_path)
+    img <- pc_open_image(image_path)
     info <- magick::image_info(img)
     width <- as.integer(info$width[1])
     height <- as.integer(info$height[1])

@@ -16,3 +16,7 @@ rstudio-workflows/outputs/
 # Finder/iCloud conflict copies, e.g. "README 2.md"
 * [0-9]
 * [0-9].*
+vignettes/articles/sheet.jpg
+vignettes/articles/strip.jpg
+vignettes/articles/color.jpg
+vignettes/articles/corrected/

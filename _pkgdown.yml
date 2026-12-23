@@ -22,14 +22,14 @@ template:
     image:
       src: man/figures/points-to-dense-map.jpg
       alt: >
-        Expert CPCe points on a mesophotic photoquadrat beside the dense
+        Expert points on a mesophotic photoquadrat beside the dense
         benthic map trained from them.
 
 home:
-  title: "pointcoral: CPCe point counts in R"
+  title: "pointcoral: point counts on photoquadrats"
   description: >
-    Read CPCe point annotations, check them against the photos, calculate
-    percent cover, and export training data for image models.
+    Label photoquadrats or import points from any program, check them against
+    the photos, calculate percent cover, and export training data.
   sidebar:
     structure: [links, cite, license, authors]
     components:
@@ -48,7 +48,7 @@ repo:
 
 navbar:
   structure:
-    left: [getstarted, reference, articles, citation, news]
+    left: [getstarted, reference, articles, studio, citation, news]
     right: [search, github]
   components:
     getstarted:
@@ -57,6 +57,12 @@ navbar:
     articles:
       text: Articles
       menu:
+        - text: Points from other programs
+          href: articles/other-programs.html
+        - text: Photos and transects
+          href: articles/photos-and-transects.html
+        - text: CPCe files in a script
+          href: articles/script-workflow.html
         - text: Coordinates and quality control
           href: articles/coordinates-and-qc.html
         - text: Machine learning outputs
@@ -65,6 +71,9 @@ navbar:
           href: articles/interpretation-limitations.html
         - text: Gallery
           href: articles/examples.html
+    studio:
+      text: pointcoralstudio
+      href: articles/studio.html
     citation:
       text: Citation
       href: articles/citation.html
@@ -74,42 +83,87 @@ articles:
     navbar: ~
     contents:
       - pointcoral-workflow
+      - articles/other-programs
+      - articles/photos-and-transects
+      - articles/script-workflow
       - articles/coordinates-and-qc
       - articles/machine-learning-outputs
       - articles/interpretation-limitations
       - articles/examples
+      - articles/studio
       - articles/citation
 
 reference:
-  - title: Import
+  - title: Projects
     contents:
+      - create_project
+      - open_project
+      - add_points
+      - add_photos
+      - link_photo
+      - set_photo_info
+      - set_labels
+      - place_points
+      - project_points
+      - project_status
+      - project_path
+      - backup_project
+  - title: Edit points
+    contents:
+      - move_points
+      - mark_reviewed
+  - title: Results
+    contents:
+      - write_results
+      - write_report
+      - export_points
+      - write_overlays
+  - title: Photos and transects
+    contents:
+      - check_photos
+      - correct_color
+      - plot_contact_sheet
+      - arrange_strip
+      - draw_strip
+      - cut_transect
+      - plan_quadrats
+      - photo_scale
+      - set_photo_scale
+  - title: Read files
+    contents:
+      - import_points
+      - preview_points
+      - detect_point_format
+      - read_label_list
+      - group_labels
       - read_cpce_file
       - read_cpce_folder
       - read_cpce_export
       - read_cpce_output_raw_tabs
       - match_images
       - convert_cpce_coords
-  - title: Organize
+  - title: Work with point tables
     contents:
       - add_image_metadata
       - read_label_crosswalk
       - check_crosswalk
       - standardize_labels
       - make_class_lookup
-  - title: Check
-    contents:
       - validate_points
       - qc_label_summary
       - plot_points_on_image
       - write_qc_overlays
-  - title: Summarize
+  - title: Summarize point tables
     contents:
       - summarize_points
       - summarize_images
       - summarize_transects
       - summarize_sites
+      - summarize_diversity
+      - summarize_notes
+      - plan_sample_size
       - write_summary_tables
-  - title: Export
+  - title: Training data
     contents:
       - split_ml_points
       - make_ml_points
@@ -119,10 +173,8 @@ reference:
       - export_coralnet_points
       - export_yolo_classification
       - export_segformer_sparse
-  - title: Full workflow
-    contents:
-      - run_pointcoral
       - write_pointcoral_dataset
+      - run_pointcoral
   - title: Package
     contents:
       - pointcoral-package

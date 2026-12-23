@@ -69,8 +69,10 @@ convert_cpce_coords <- function(points,
 
   x_px <- rep(NA_integer_, n)
   y_px <- rep(NA_integer_, n)
-  x_px[ok] <- pc_pixel_index(points$cpce_x[ok] / cpce_width[ok] * image_width[ok], image_width[ok])
-  y_px[ok] <- pc_pixel_index(points$cpce_y[ok] / cpce_height[ok] * image_height[ok], image_height[ok])
+  # CPCe's frame can be up to one screen pixel larger than the photo, so a
+  # point on the border may land just past the last pixel. Pull those back.
+  x_px[ok] <- pc_pixel_index(points$cpce_x[ok] / cpce_width[ok] * image_width[ok], image_width[ok], slack = 1 + image_width[ok] / 1000)
+  y_px[ok] <- pc_pixel_index(points$cpce_y[ok] / cpce_height[ok] * image_height[ok], image_height[ok], slack = 1 + image_height[ok] / 1000)
 
   points$x_px <- x_px
   points$y_px <- y_px
@@ -123,6 +125,12 @@ read_cpce_file <- function(path, scale_by = c("header", "roi")) {
     cli::cli_abort("CPCe file does not exist: {.file {path}}")
   }
 
+  if (pc_is_blank_file(path)) {
+    cli::cli_abort(c(
+      "{.file {basename(path)}} is damaged and cannot be read.",
+      "i" = "Restore it from a backup. If you have the CPCe Excel workbook for these photos, import that to get the labels back, without positions."
+    ))
+  }
   lines <- readLines(path, warn = FALSE)
   lines <- sub("\r$", "", lines)
   if (length(lines) < 7L) {
@@ -694,6 +702,9 @@ read_cpce_folder <- function(path,
   files <- pc_list_input_files(path, recursive = recursive)
   supported <- files[tolower(tools::file_ext(files)) %in% c("cpc", "csv", "tsv", "txt", "xls", "xlsx")]
   supported <- supported[!grepl("crosswalk|class_lookup|lookup|metadata", basename(supported), ignore.case = TRUE)]
+  # Field notes and code lists are not point files.
+  supported <- supported[!(tolower(tools::file_ext(supported)) == "txt" &
+    !vapply(supported, pc_looks_like_table, logical(1)))]
   supported <- supported[!grepl(pc_output_file_pattern, basename(supported), ignore.case = TRUE)]
   if (!is.null(exclude)) {
     supported <- supported[!grepl(exclude, supported)]
@@ -734,6 +745,12 @@ read_cpce_folder <- function(path,
   if (!is.null(image_root)) {
     points <- match_images(points, image_root = image_root)
   }
+  for (col in c("image_path", "source_file", "cpc_file")) {
+    if (!col %in% names(points)) points[[col]] <- NA_character_
+  }
+  points$.source <- dplyr::coalesce(points$cpc_file, points$source_file)
+  if (!anyNA(points$.source)) points <- pc_drop_repeats(points, ".source")
+  points$.source <- NULL
   points
 }
 
@@ -753,9 +770,117 @@ pc_list_input_files <- function(path, recursive = TRUE) {
   files
 }
 
+# Photos are often renamed after they are labeled. A CPCe file records the frame
+# size of its photo, so a renamed photo can still be recognized when it lies in
+# the same folder, has exactly that size, and is the only one that does. This is
+# common with photos cropped by hand, and never happens with photos straight
+# from a camera, which all share one size.
+pc_match_renamed <- function(points, image_files) {
+  path <- points$image_path_new
+  src <- rep(NA_character_, nrow(points))
+  for (col in intersect(c("cpc_file", "source_file"), names(points))) {
+    src <- dplyr::coalesce(src, as.character(points[[col]]))
+  }
+  open <- is.na(path) & !is.na(src)
+  if (!any(open) || !pc_has_columns(points, c("cpce_width", "cpce_height"))) {
+    return(path)
+  }
+  image_files <- pc_normalize_path(image_files)
+  src <- pc_normalize_path(src)
+  done <- character()
+  for (dir in unique(dirname(src[open]))) {
+    files <- unique(src[open & dirname(src) == dir])
+    free <- setdiff(image_files[dirname(image_files) == dir], path)
+    if (length(free) == 0L) next
+    size <- lapply(free, function(f) tryCatch(pc_image_size(f), error = function(e) c(NA_integer_, NA_integer_)))
+    w <- vapply(size, `[`, integer(1), 1)
+    h <- vapply(size, `[`, integer(1), 2)
+    row <- match(files, src)
+    fits <- outer(seq_along(files), seq_along(free), Vectorize(function(i, j) {
+      kx <- points$cpce_width[row[i]] / w[j]
+      ky <- points$cpce_height[row[i]] / h[j]
+      # Windows counts 15 units per pixel, or 12 on some screens.
+      isTRUE(kx == ky && kx %in% c(15, 12))
+    }))
+    fits <- matrix(fits, length(files), length(free))
+    sure <- which(fits & rowSums(fits) == 1L & rep(colSums(fits) == 1L, each = length(files)), arr.ind = TRUE)
+    for (k in seq_len(nrow(sure))) {
+      hit <- open & src == files[sure[k, 1]]
+      path[hit] <- free[sure[k, 2]]
+      done <- c(done, paste(points$image_file_match[which(hit)[1]], "is", basename(free[sure[k, 2]])))
+    }
+  }
+  if (length(done) > 0L) {
+    cli::cli_inform(c(
+      "Recognized {length(done)} renamed photo{?s} by {cli::qty(done)}{?its/their} exact size.",
+      stats::setNames(utils::head(done, 5), rep("i", min(5, length(done))))
+    ))
+  }
+  path
+}
+
+# Choose one photo path per point row; see match_images().
+pc_pick_images <- function(points, image_files, image_root) {
+  src <- rep(NA_character_, nrow(points))
+  for (col in intersect(c("cpc_file", "source_file"), names(points))) {
+    src <- dplyr::coalesce(src, as.character(points[[col]]))
+  }
+  ratio <- if (pc_has_columns(points, c("cpce_width", "cpce_height"))) {
+    as.numeric(points$cpce_width) / as.numeric(points$cpce_height)
+  } else {
+    rep(NA_real_, nrow(points))
+  }
+  key <- paste(points$image_file_match, src, ratio, sep = "\r")
+  first <- which(!duplicated(key))
+  by_name <- split(image_files, tolower(basename(image_files)))
+  ambiguous <- character()
+
+  pick <- vapply(first, function(i) {
+    name <- points$image_file_match[i]
+    hits <- by_name[[tolower(name)]]
+    if (is.na(name) || length(hits) == 0L) {
+      return(NA_character_)
+    }
+    if (length(hits) == 1L) {
+      return(hits)
+    }
+    if (!is.na(src[i])) {
+      beside <- hits[dirname(hits) == dirname(pc_normalize_path(src[i]))]
+      if (length(beside) >= 1L) {
+        return(beside[1])
+      }
+    }
+    if (is.finite(ratio[i])) {
+      size <- lapply(hits, pc_image_size)
+      off <- vapply(size, function(z) abs(z[1] / z[2] / ratio[i] - 1), numeric(1))
+      fits <- hits[which(off < 0.005)]
+      if (length(fits) == 1L) {
+        return(fits)
+      }
+    }
+    ambiguous <<- c(ambiguous, name)
+    hits[1]
+  }, character(1))
+
+  if (length(ambiguous) > 0L) {
+    ambiguous <- unique(ambiguous)
+    cli::cli_warn(c(
+      "{length(ambiguous)} photo name{?s} appear{?s/} in more than one folder under {.file {image_root}}, so the first one was used.",
+      "i" = "Check: {.field {utils::head(ambiguous, 5)}}"
+    ))
+  }
+  pick[match(key, key[first])]
+}
+
 #' Match CPCe point rows to image files
 #'
 #' Matches `image_file` values in a point table to files under `image_root`.
+#' Projects often hold several photos with the same file name, such as cropped
+#' and uncropped copies. When a name is repeated, the photo in the same folder
+#' as the source point file is used. If there is none, the photo whose shape
+#' matches the annotated image is used. A warning lists names that are still
+#' ambiguous. Matching ignores upper and lower case.
+#'
 #' Image dimensions are filled in, and pixel coordinates are recalculated from
 #' the CPCe coordinates whenever CPCe and image dimensions are available.
 #'
@@ -788,27 +913,15 @@ match_images <- function(points, image_root, image_col = "image_file") {
     cli::cli_abort("No image files found under {.file {image_root}}.")
   }
 
-  index <- tibble::tibble(
-    image_file_match = basename(image_files),
-    image_path_new = pc_normalize_path(as.character(image_files), must_work = TRUE)
+  points$image_file_match <- basename(gsub("\\\\", "/", as.character(points[[image_col]])))
+  matched <- points
+  matched$image_path_new <- pc_pick_images(
+    points,
+    pc_normalize_path(as.character(image_files), must_work = TRUE),
+    image_root
   )
 
-  duplicates <- index |>
-    dplyr::count(.data$image_file_match) |>
-    dplyr::filter(.data$n > 1)
-
-  if (nrow(duplicates) > 0L) {
-    cli::cli_warn(
-      "Duplicate image basenames found under {.file {image_root}}; using the first match for: {.field {duplicates$image_file_match}}"
-    )
-  }
-
-  index <- index |>
-    dplyr::distinct(.data$image_file_match, .keep_all = TRUE)
-
-  points$image_file_match <- basename(as.character(points[[image_col]]))
-  matched <- points |>
-    dplyr::left_join(index, by = "image_file_match")
+  matched$image_path_new <- pc_match_renamed(matched, as.character(image_files))
 
   missing_images <- matched |>
     dplyr::filter(is.na(.data$image_path_new)) |>

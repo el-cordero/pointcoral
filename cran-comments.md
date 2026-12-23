@@ -1,23 +1,25 @@
 ## Submission
 
-This is an update from pointcoral 0.1.0 to 0.2.0. It corrects coordinate
-scaling and percent-cover calculations, adds sampling-metadata support, and
-adds a reference to the published application article (doi:10.3390/jmse14232318).
+This is an update from pointcoral 0.2.0 to 0.3.0. It adds project
+folders, import from other point count programs, and tools for photos and
+transects. NEWS.md lists the changes.
 
 ## Test environments
 
-- Ubuntu 22.04 (aarch64), R 4.5.3 (local)
+- Ubuntu 24.04 (x86_64), R 4.5.3
+- Ubuntu 22.04 (aarch64), R 4.5.3
 
 ## R CMD check results
 
-See the check summary recorded with this submission.
+0 errors | 0 warnings
+
+The only notes came from test machines without internet access, where links and
+the current time could not be checked.
+
+## Notes for the reviewer
+
+- Examples and tests write only to the session's temporary folder.
 
 ## Downstream dependencies
 
 There are currently no downstream dependencies on CRAN.
-
-## Additional comments
-
-The package imports Coral Point Count with Excel extensions (CPCe) files and
-CPCe-derived local exports. It does not connect to MERMAID, CoralNet, or any
-closed web platform.

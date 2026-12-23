@@ -1,22 +1,23 @@
 Package: pointcoral
 Title: Local Point-Count Processing for Coral Photoquadrats
-Version: 0.2.0
+Version: 0.3.0
 Authors@R:
     person("Elvin", "Cordero", email = "elvin.cordero@seamountgeo.com",
            role = c("aut", "cre"),
            comment = c(ORCID = "0009-0003-8025-283X"))
-Description: Imports Coral Point Count with Excel extensions (CPCe)
-    point-count annotations and related exported tables, standardizes labels
-    with a user-supplied crosswalk, creates ecological cover summaries, writes
-    quality-control overlays, and exports machine-learning-ready point labels,
-    image patches, sparse masks, and train/validation/test splits. The package
-    is fully local and does not depend on third-party web platforms, user
-    accounts, or other closed services. CPCe methods are described by Kohler
-    and Gill (2006) "Coral Point Count with Excel extensions (CPCe): A Visual
-    Basic program for the determination of coral and substrate coverage using
-    random point count methodology" <doi:10.1016/j.cageo.2005.11.009>.
-    An application to dense benthic mapping of mesophotic coral ecosystems
-    is described by Cordero and Sherman (2026) <doi:10.3390/jmse14232318>.
+Description: Labels, checks, and summarizes point counts on coral reef
+    photoquadrats. Points can be placed on new photos, or imported from Coral
+    Point Count with Excel extensions (CPCe), CoralNet, or a table from any
+    other program. Each study is kept in one project folder
+    that saves every edit with its history. Tools cover label lists and
+    user-defined groups, photo checks, color correction, scale and area
+    measurement, contact sheets, transect strips with overlap, and cutting
+    mosaics into quadrats. Results include percent cover, diversity, notes such
+    as disease, reports, and labels, image patches, and masks for training image
+    models. All work is done locally. CPCe methods are described by Kohler and
+    Gill (2006) <doi:10.1016/j.cageo.2005.11.009>. An application to dense
+    benthic mapping of mesophotic coral ecosystems is described by Cordero and
+    Sherman (2026) <doi:10.3390/jmse14232318>.
 License: MIT + file LICENSE
 URL: https://el-cordero.github.io/pointcoral/,
     https://github.com/el-cordero/pointcoral
@@ -34,6 +35,7 @@ Imports:
     grDevices,
     janitor,
     magick,
+    openxlsx,
     png,
     purrr,
     readr,

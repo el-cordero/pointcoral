@@ -6,8 +6,8 @@ authors:
   - family-names: Cordero
     given-names: Elvin
     orcid: "https://orcid.org/0009-0003-8025-283X"
-version: 0.2.0
-date-released: 2026-12-20
+version: 0.3.0
+date-released: 2026-12-22
 doi: "10.32614/CRAN.package.pointcoral"
 license: MIT
 repository-code: "https://github.com/el-cordero/pointcoral"

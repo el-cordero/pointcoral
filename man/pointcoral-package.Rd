@@ -6,20 +6,16 @@
 \alias{pointcoral-package}
 \title{pointcoral: Point-Count Processing for Coral Photoquadrats}
 \description{
-Imports Coral Point Count with Excel extensions (CPCe) point annotations,
-matches them to local photoquadrat images, validates labels and coordinates,
-and computes point-count percent-cover summaries. Optional crosswalks map
-project-specific CPCe codes to full labels, ecological categories, and
-machine-learning classes. Quality-control overlays, point-centered patches,
-sparse weak-label masks, and leakage-aware dataset splits support review and
-downstream local model development.
+Labels, checks, and summarizes point counts on photoquadrats. Start with
+\code{\link[=create_project]{create_project()}}. Points can come from CPCe, CoralNet, or any table; see
+\code{\link[=import_points]{import_points()}}. To work with the mouse, use the companion package
+pointcoralstudio.
 }
 \details{
-The package preserves original CPCe labels and coordinates. Users remain
-responsible for verifying CPCe file variants, image matching, coordinate
-conversion, crosswalk semantics, sampling design, and the interpretation of
-point-count estimates. Sparse masks label only neighborhoods around sampled
-points and are not dense benthic annotations.
+Original labels and positions are always kept. pointcoral does not judge
+whether labels are right, whether groups make ecological sense, or whether
+the photos represent the reef. Check overlays before you rely on results from
+a new kind of file.
 }
 \seealso{
 Useful links:

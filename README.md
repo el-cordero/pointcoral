@@ -9,46 +9,41 @@ status](https://www.r-pkg.org/badges/version/pointcoral)](https://CRAN.R-project
 [![DOI](https://img.shields.io/badge/DOI-10.32614%2FCRAN.package.pointcoral-blue)](https://doi.org/10.32614/CRAN.package.pointcoral)
 <!-- badges: end -->
 
-pointcoral reads Coral Point Count with Excel extensions (CPCe)
-annotations and turns them into tidy point tables, percent cover
-summaries, quality control overlays, and training data for image models.
-Everything runs in R on your own files.
-
-<img src="man/figures/points-to-dense-map.jpg" alt="Three panels of a mesophotic photoquadrat. Left, expert CPCe points colored by class. Middle, a dense benthic map predicted from those points. Right, the map over the photo." width="100%" />
-
-<sub>Expert CPCe points (left) were exported with pointcoral and used to
-train a dense benthic map (middle, right) in [Cordero and Sherman
-(2026)](https://doi.org/10.3390/jmse14232318).</sub>
+pointcoral takes photoquadrats from point count to results. Label points
+or import them from CPCe, CoralNet, or any other program, check them
+against the photos, and get percent cover tables, figures, and training
+data for image models. Everything stays on your computer.
 
 ## Installation
 
-``` r
-install.packages("pointcoral")
+Version 0.3.0 is the development version, described on this website.
+Install it from GitHub:
 
-# development version
+``` r
 # install.packages("pak")
 pak::pak("el-cordero/pointcoral")
 ```
 
+CRAN has the older version 0.2.0 until 0.3.0 is accepted there. It does
+not have project folders, the results workbook, or reports.
+
 ## Example
 
-The package ships with two CPCe files, their photos, and an example
-crosswalk.
+The package comes with two CPCe files and their photos.
 
 ``` r
 library(pointcoral)
 
 ex <- system.file("extdata", package = "pointcoral")
 
-points <- read_cpce_folder(ex, image_root = ex, recursive = FALSE) |>
-  add_image_metadata(pattern = "^(.*)-([0-9]+)$", fields = c("transect", "frame"))
+project <- create_project(file.path(tempdir(), "My_Reef"))
+project <- add_points(project, ex)
+project <- set_labels(project, file.path(ex, "pointcoral_example_crosswalk.csv"))
 
-crosswalk <- read_label_crosswalk(file.path(ex, "pointcoral_example_crosswalk.csv"))
-points <- standardize_labels(points, crosswalk)
-
-summarize_sites(points, class_col = "major_category")[, c("site", "major_category", "percent")]
+results <- write_results(project)
+results[["Cover by site"]][c("site", "category", "percent")]
 #> # A tibble: 12 × 3
-#>    site             major_category               percent
+#>    site             category                     percent
 #>    <chr>            <chr>                          <dbl>
 #>  1 Hole in the Wall CORAL (C)                          5
 #>  2 Hole in the Wall CORALLINE ALGAE (CA)              18
@@ -64,28 +59,32 @@ summarize_sites(points, class_col = "major_category")[, c("site", "major_categor
 #> 12 Hoyo Terrace     SPONGES (S)                       17
 ```
 
-One call writes the full set of tables, overlays, labels, patches, and
-masks.
-
-``` r
-run_pointcoral(
-  cpce_dir = "cpce_files",
-  image_root = "photos",
-  out_dir = "pointcoral_output",
-  crosswalk_path = "crosswalk.csv",
-  metadata = "image_metadata.csv"
-)
-```
+Each project is one folder with numbered subfolders. Open
+`START_HERE.html` in it to see what is done and what comes next.
 
 ## Main functions
 
 | Step | Functions |
 |:---|:---|
-| Import | `read_cpce_file()`, `read_cpce_folder()`, `read_cpce_output_raw_tabs()` |
-| Organize | `add_image_metadata()`, `read_label_crosswalk()`, `standardize_labels()` |
-| Check | `validate_points()`, `check_crosswalk()`, `write_qc_overlays()` |
-| Summarize | `summarize_images()`, `summarize_transects()`, `summarize_sites()` |
-| Export | `make_ml_points()`, `split_ml_points()`, `extract_point_patches()`, `make_sparse_masks()`, `export_coralnet_points()` |
+| Import | `add_points()`, `add_photos()`, `import_points()`, `read_cpce_folder()` |
+| Label | `place_points()`, `relabel_points()`, `move_points()`, `undo_edit()` |
+| Name and group | `set_labels()`, `set_groups()`, `set_photo_info()` |
+| Check | `find_issues()`, `check_photos()`, `write_overlays()`, `validate_points()` |
+| Photos | `plot_contact_sheet()`, `arrange_strip()`, `cut_transect()`, `correct_color()`, `measure_area()` |
+| Results | `write_results()`, `write_report()`, `summarize_sites()`, `summarize_diversity()` |
+| Export | `export_points()`, `write_pointcoral_dataset()` |
+
+<img src="man/figures/points-to-dense-map.jpg" alt="Three panels of a mesophotic photoquadrat. Left, expert points colored by class. Middle, a dense benthic map predicted from those points. Right, the map over the photo." width="100%" />
+
+<sub>Expert points (left) were exported with pointcoral and used to
+train a dense benthic map (middle, right) in [Cordero and Sherman
+(2026)](https://doi.org/10.3390/jmse14232318).</sub>
+
+## Working with the mouse
+
+A companion package,
+[pointcoralstudio](https://el-cordero.github.io/pointcoral/articles/studio.html),
+does the same work with the mouse. It is not available yet.
 
 ## Citation
 

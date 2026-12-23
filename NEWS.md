@@ -1,3 +1,53 @@
+# pointcoral 0.3.0
+
+pointcoral now covers the whole job, from photos to results, and works with any
+point count program.
+
+## New
+
+- Projects keep a study in one numbered folder. Every change is saved at once,
+  with an edit history, undo, and backups. See `create_project()`.
+- `import_points()` and `add_points()` read CPCe files, CPCe workbooks, CoralNet
+  files, and tables from any other program.
+- `read_label_list()` reads CPCe code files and label tables. `group_labels()`
+  and `set_groups()` let you decide the categories, and keep several sets of
+  them.
+- `place_points()` places random, stratified, or gridded points on new photos.
+- `plot_contact_sheet()`, `arrange_strip()`, `draw_strip()`, and
+  `locate_on_strip()` show photos together, line up overlapping neighbors, and
+  find points counted twice.
+- `cut_transect()` cuts a mosaic into quadrats. `plan_quadrats()` makes a field
+  sheet.
+- `check_photos()` finds dark, blurry, damaged, and repeated photos.
+  `correct_color()` reduces the blue and green cast.
+- `photo_scale()`, `measure_length()`, and `measure_area()` measure on photos.
+  In a project, `add_measurement()` and `update_measurement()` keep outlines and
+  lengths. They can be drawn before a scale is set, and are then reported as a
+  share of the photo or in pixels.
+- `find_issues()` lists what needs attention in a project, and `project_steps()`
+  what is done and what comes next.
+- `preview_points()` shows what is in point files before you import them.
+- `note_points()` adds notes to points, such as a disease code.
+- `summarize_notes()`, `summarize_diversity()`, and `plan_sample_size()`.
+- `write_results()` writes one Excel workbook, and `write_report()` a report in
+  HTML or Word.
+
+## Fixed
+
+- The example crosswalk had wrong or incomplete names for 19 codes. For
+  example, `AP` is *Acropora palmata*, `MAR` is *Manicina areolata*, and `ML` is
+  *Mycetophyllia lamarckiana*. All names now match the source list. `AMP`, `HALI`, and `POR`, which that list
+  places in more than one category, are kept separate so that you can group
+  them. The class IDs of `AMP` and `POR` changed.
+- Photos are found whatever the case of their file extension. When a photo name
+  occurs in several folders, the photo beside the point file is used.
+- Photos renamed after labeling in CPCe are recognized by their exact size.
+- Two files with the same points for one photo are counted once, with a warning.
+- Damaged `.cpc` files and photos are named in a clear message and do not stop
+  the rest.
+- Points on the border of a CPCe photo no longer fall one pixel outside it.
+- Long runs over many photos no longer stall when image memory fills up.
+
 # pointcoral 0.2.0
 
 This release corrects several behaviours that changed results in 0.1.0.

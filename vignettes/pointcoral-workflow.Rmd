@@ -13,160 +13,95 @@ knitr::opts_chunk$set(
   comment = "#>",
   fig.width = 7,
   fig.height = 4,
-  dpi = 110,
   fig.align = "center"
 )
 ```
 
-This guide walks through a full analysis with the two CPCe files and photos
-that come with the package. Each step writes to a temporary folder.
+A project keeps one study in one folder. Everything is saved as you go.
 
-```{r load}
+## The project folder
+
+```{r create}
 library(pointcoral)
-example_dir <- system.file("extdata", package = "pointcoral")
+
+project <- create_project(file.path(tempdir(), "My_Reef"))
+list.files(project$path)
 ```
 
-## 1. Import
+Open `START_HERE.html` to see what is done and what comes next. The numbered
+folders follow the order of the work. Files you import are copied to
+`2_original_data` and never change.
 
-`read_cpce_folder()` reads every `.cpc` file in a folder. With `image_root` it
-also finds each photo by file name and converts CPCe coordinates to pixels.
+## Import points and photos
+
+`add_points()` reads CPCe files, CPCe workbooks, CoralNet files, and tables from
+any other program. Photos in the same folder are found by name.
 
 ```{r import}
-points_raw <- read_cpce_folder(
-  example_dir,
-  image_root = example_dir,
-  recursive = FALSE
-)
-nrow(points_raw)
+example_dir <- system.file("extdata", package = "pointcoral")
 
-knitr::kable(head(points_raw[c(
-  "image_id", "site", "depth_m", "point_id", "cpce_x", "cpce_y", "x_px", "y_px", "raw_label"
-)], 5))
+project <- add_points(project, example_dir)
+project
 ```
 
-Site and depth come from the folder names stored in the old CPCe image paths
-(`.../Hole in the Wall/48 meters/...`). Pixel positions count from 0 at the
-top left corner of the photo.
+For another program, say which column holds what. See
+[Points from other programs](https://el-cordero.github.io/pointcoral/articles/other-programs.html).
 
-## 2. Add sampling structure
+To start from photos alone, use `add_photos()` and then `place_points()`.
 
-CPCe files do not record which transect a photo belongs to. Add it from the
-file names, or from a table with one row per image.
+## Describe the photos
 
-```{r metadata}
-points_raw <- add_image_metadata(
-  points_raw,
-  pattern = "^(.*)-([0-9]+)$",
-  fields = c("transect", "frame")
-)
-unique(points_raw[c("image_id", "site", "transect")])
+Site, transect, and depth decide how cover is averaged. Take them from the
+photo names or from a table.
+
+```{r info}
+project <- set_photo_info(project, pattern = "^(.*)-[0-9]+$", fields = "transect")
+project$photos[c("image_id", "site", "transect", "depth_m")]
 ```
 
-A table works the same way.
+## Name and group the labels
 
-```{r metadata-table, eval=FALSE}
-points_raw <- add_image_metadata(points_raw, metadata = "image_metadata.csv")
-```
+`set_labels()` reads your code list. `set_groups()` puts labels into the
+categories you want in the results. A label that you leave out stays on its
+own, and you can regroup at any time.
 
-## 3. Check the points
+```{r labels}
+project <- set_labels(project, file.path(example_dir, "pointcoral_example_crosswalk.csv"))
 
-```{r validate}
-validate_points(points_raw)
-```
-
-Look at an overlay for at least a few images before going further. Points
-should sit on the features their labels describe.
-
-```{r overlay, out.width="100%", fig.alt="Photoquadrat with numbered CPCe points and their labels drawn on top."}
-one_image <- points_raw[points_raw$image_id == "H_211_E_U-1", ]
-plot_points_on_image(
-  one_image$image_path[1], one_image,
-  label_col = "raw_label", point_size = 6
+project <- set_groups(
+  project,
+  list(
+    Coral = c("AA", "MFRN", "MME"),
+    Algae = c("CALG", "LOBO", "MICR", "PEYS", "PEFL", "PEGI", "PEME", "TURF"),
+    Sediment = c("S", "P")
+  ),
+  grouping = "Simple"
 )
 ```
 
-`write_qc_overlays()` writes one of these for every image.
+## Fix points
 
-## 4. Standardize labels
+Every edit is saved with the old value, the time, and the reason.
 
-A crosswalk maps the short CPCe codes to full names, broad categories, and
-classes for model training. The bundled crosswalk is an example. Build your
-own from your CPCe code file.
-
-```{r crosswalk}
-crosswalk <- read_label_crosswalk(
-  file.path(example_dir, "pointcoral_example_crosswalk.csv")
-)
-check_crosswalk(points_raw, crosswalk) |> dplyr::count(issue_type)
-
-points <- standardize_labels(points_raw, crosswalk)
-knitr::kable(head(points[c("raw_label", "full_label", "major_category", "class_id")], 5))
+```{r edit}
+project <- relabel_points(project, "H_211_E_U-1", 8, "P", reason = "Second look")
+project <- flag_points(project, "H_211_E_U-1", 9, note = "Check with an expert")
+project <- undo_edit(project)
+project$history[c("action", "point_id", "old_label", "new_label", "reason", "undone")]
 ```
 
-The raw codes stay in the table. Use `unknown_action = "error"` to stop on any
-code the crosswalk does not cover.
+## Write results
 
-## 5. Summarize cover
+```{r results}
+results <- write_results(project, grouping = "Simple")
 
-Image cover is the share of points in each class. Points with no label, and
-classes marked `include_in_analysis = FALSE` in the crosswalk (tape, wand, and
-shadow in the example), are left out of both the count and the total.
-
-```{r images}
-image_cover <- summarize_images(points, class_col = "major_category")
-knitr::kable(head(image_cover, 6), digits = 1)
+cover <- results[["Cover by site"]]
+knitr::kable(cover[c("site", "category", "n_photos", "percent", "se_percent")], digits = 1)
 ```
 
-Transect and site summaries average the image values and report the standard
-error across images.
+The same tables are in `6_results/Results.xlsx`, with a chart beside them.
+`write_report()` adds a report with methods text, and `export_points()` writes
+files for CoralNet and model training. Each example site has one photo, so the
+standard error is missing here.
 
-```{r sites}
-site_cover <- summarize_sites(points, class_col = "major_category")
-cols <- c("site", "major_category", "n_units", "percent", "se_percent")
-knitr::kable(head(site_cover[cols], 6), digits = 1)
-```
-
-Each example site has one image, so the standard error is missing here.
-
-## 6. Prepare training data
-
-Split by transect so that overlapping photos never end up on both sides of a
-train and test split.
-
-```{r split}
-points_split <- split_ml_points(
-  points,
-  split_by = "transect",
-  train = 0.5, val = 0, test = 0.5,
-  seed = 10
-)
-ml_points <- make_ml_points(points_split, class_col = "ml_class")
-table(ml_points$split)
-```
-
-From here you can write point tables, image patches, and sparse masks. The
-[machine learning article](https://el-cordero.github.io/pointcoral/articles/machine-learning-outputs.html) covers each
-one.
-
-## 7. Run everything at once
-
-`run_pointcoral()` repeats these steps and writes an organized output folder.
-
-```{r wrapper}
-out_dir <- tempfile("pointcoral-")
-result <- run_pointcoral(
-  cpce_dir = example_dir,
-  image_root = example_dir,
-  out_dir = out_dir,
-  crosswalk_path = file.path(example_dir, "pointcoral_example_crosswalk.csv"),
-  recursive = FALSE,
-  make_patches = FALSE,
-  make_qc = FALSE,
-  metadata = unique(points_raw[c("image_id", "transect")]),
-  train = 0.5, val = 0, test = 0.5
-)
-list.files(out_dir, recursive = TRUE)
-```
-
-The output folder is marked so that a later `read_cpce_folder()` will not read
-it back in as data.
+Close R whenever you like. `open_project()` brings everything back.

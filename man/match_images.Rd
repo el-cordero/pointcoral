@@ -18,6 +18,13 @@ A point table with \code{image_path}, \code{image_width}, and \code{image_height
 }
 \description{
 Matches \code{image_file} values in a point table to files under \code{image_root}.
+Projects often hold several photos with the same file name, such as cropped
+and uncropped copies. When a name is repeated, the photo in the same folder
+as the source point file is used. If there is none, the photo whose shape
+matches the annotated image is used. A warning lists names that are still
+ambiguous. Matching ignores upper and lower case.
+}
+\details{
 Image dimensions are filled in, and pixel coordinates are recalculated from
 the CPCe coordinates whenever CPCe and image dimensions are available.
 }

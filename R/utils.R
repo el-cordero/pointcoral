@@ -123,6 +123,67 @@ pc_extract_image_metadata_from_path <- function(path) {
   )
 }
 
+# TRUE when a file is empty or is mostly NUL bytes, as damaged files often are.
+pc_is_blank_file <- function(path) {
+  n <- file.size(path)
+  if (is.na(n) || n == 0) {
+    return(TRUE)
+  }
+  mean(readBin(path, "raw", n = min(n, 1e5)) == as.raw(0)) > 0.5
+}
+
+pc_looks_like_table <- function(path) {
+  if (pc_is_blank_file(path)) {
+    return(FALSE)
+  }
+  x <- tryCatch(readLines(path, n = 5L, warn = FALSE), error = function(e) character())
+  x <- iconv(x, from = "", to = "UTF-8", sub = "")
+  length(x) > 1L && all(grepl("\t", x[1:2]))
+}
+
+# Width and height in pixels. JPEG and PNG headers are read directly, which is
+# much faster than decoding the whole photo.
+pc_image_size <- function(path) {
+  size <- tryCatch(pc_header_size(path), error = function(e) NULL)
+  if (!is.null(size)) {
+    return(size)
+  }
+  info <- magick::image_info(pc_open_image(path))
+  c(as.integer(info$width[1]), as.integer(info$height[1]))
+}
+
+pc_header_size <- function(path) {
+  con <- file(path, "rb")
+  on.exit(close(con))
+  int2 <- function(x) as.integer(x[1]) * 256L + as.integer(x[2])
+  head <- readBin(con, "raw", 2L)
+  if (identical(head, as.raw(c(0x89, 0x50)))) {
+    rest <- readBin(con, "raw", 22L)
+    v <- as.numeric(rest[15:22])
+    w <- sum(v[1:4] * 256^(3:0))
+    h <- sum(v[5:8] * 256^(3:0))
+    return(as.integer(c(w, h)))
+  }
+  if (!identical(head, as.raw(c(0xff, 0xd8)))) {
+    return(NULL)
+  }
+  repeat {
+    m <- readBin(con, "raw", 1L)
+    if (length(m) == 0L) return(NULL)
+    if (m != as.raw(0xff)) next
+    while (length(m) == 1L && m == as.raw(0xff)) m <- readBin(con, "raw", 1L)
+    if (length(m) == 0L) return(NULL)
+    code <- as.integer(m)
+    if (code %in% c(0x01, 0xd0:0xd9)) next
+    len <- int2(readBin(con, "raw", 2L))
+    if (code %in% setdiff(0xc0:0xcf, c(0xc4, 0xc8, 0xcc))) {
+      v <- readBin(con, "raw", 5L)
+      return(c(int2(v[4:5]), int2(v[2:3])))
+    }
+    seek(con, len - 2L, origin = "current")
+  }
+}
+
 pc_get_image_info <- function(path) {
   if (is.na(path) || !file.exists(path)) {
     return(tibble::tibble(
@@ -136,11 +197,11 @@ pc_get_image_info <- function(path) {
 
   tryCatch(
     {
-      info <- magick::image_info(magick::image_read(path))
+      size <- pc_image_size(path)
       tibble::tibble(
         image_path = pc_normalize_path(path, must_work = TRUE),
-        image_width = as.integer(info$width[1]),
-        image_height = as.integer(info$height[1]),
+        image_width = size[1],
+        image_height = size[2],
         image_ok = TRUE,
         image_error = NA_character_
       )
@@ -257,9 +318,9 @@ pc_resolve_label_col <- function(data,
 # image libraries. A continuous position exactly on the right/bottom border is
 # assigned to the last pixel; positions clearly outside the image stay outside
 # so validation can report them.
-pc_pixel_index <- function(position, size) {
+pc_pixel_index <- function(position, size, slack = 1e-6) {
   idx <- floor(position)
-  on_edge <- !is.na(idx) & !is.na(size) & position >= size & position <= size + 1e-6
+  on_edge <- !is.na(idx) & !is.na(size) & position >= size & position <= size + slack
   idx[on_edge] <- size[on_edge] - 1
   as.integer(idx)
 }
@@ -433,4 +494,70 @@ pc_read_png_mask <- function(path) {
   mask <- as.integer(round(img * 255))
   dim(mask) <- dim(img)
   mask
+}
+
+# Rotation tag of a JPEG (1 when there is none). Point count programs place
+# points on the photo as stored, so browsers must not apply this tag.
+pc_jpeg_rotation <- function(path) {
+  b <- readBin(path, "raw", 65536L)
+  at <- grepRaw(as.raw(c(0x45, 0x78, 0x69, 0x66, 0, 0)), b, fixed = TRUE)
+  if (length(at) == 0L || at + 14L > length(b)) {
+    return(1L)
+  }
+  t <- at + 6L
+  little <- b[t] == as.raw(0x49)
+  num <- function(pos, n) {
+    v <- as.integer(b[pos + seq_len(n) - 1L])
+    if (little) v <- rev(v)
+    sum(v * 256^(n - seq_len(n)))
+  }
+  dir <- t + num(t + 4L, 4L)
+  if (is.na(dir) || dir + 2L > length(b)) {
+    return(1L)
+  }
+  for (i in seq_len(num(dir, 2L))) {
+    e <- dir + 2L + (i - 1L) * 12L
+    if (e + 12L > length(b)) break
+    if (num(e, 2L) == 274L) {
+      return(as.integer(num(e + 8L, 2L)))
+    }
+  }
+  1L
+}
+
+# Pictures opened with magick live outside R's own memory. R does not see how
+# large they are, so in a long run old ones pile up until ImageMagick reaches
+# its limit and stalls. This counts the pixels opened since the last cleanup and
+# asks R to let go of the old pictures after every 100 million.
+pc_picture_memory <- new.env(parent = emptyenv())
+pc_picture_memory$pixels <- 0
+
+pc_count_pixels <- function(n) {
+  pc_picture_memory$pixels <- pc_picture_memory$pixels + n
+  if (pc_picture_memory$pixels > 1e8) {
+    gc(verbose = FALSE)
+    pc_picture_memory$pixels <- 0
+  }
+  invisible()
+}
+
+pc_open_image <- function(path, ...) {
+  img <- magick::image_read(path, ...)[1]
+  info <- magick::image_info(img)
+  # Resizing and cropping make further copies, so count each picture twice.
+  pc_count_pixels(2 * info$width * info$height)
+  img
+}
+
+`%|na|%` <- function(x, y) if (is.null(x) || length(x) == 0L || is.na(x[1])) y else x
+
+# Failed copies leave files that are empty or start with zeros.
+pc_is_damaged_photo <- function(path) {
+  vapply(path, function(f) {
+    if (is.na(f) || !file.exists(f)) {
+      return(FALSE)
+    }
+    b <- readBin(f, "raw", 16L)
+    length(b) == 0L || all(b == as.raw(0))
+  }, logical(1), USE.NAMES = FALSE)
 }

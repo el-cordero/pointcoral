@@ -9,6 +9,7 @@
 ^README\.Rmd$
 ^_pkgdown\.yml$
 ^docs$
+^vignettes/articles$
 ^pkgdown$
 ^LICENSE\.md$
 ^cran-comments\.md$

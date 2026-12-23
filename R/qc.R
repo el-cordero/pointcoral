@@ -29,7 +29,7 @@ plot_points_on_image <- function(image_path,
     cli::cli_abort("Image does not exist: {.file {image_path}}")
   }
 
-  img <- magick::image_read(image_path)
+  img <- pc_open_image(image_path)
   info <- magick::image_info(img)
   tmp <- tempfile(fileext = ".png")
   oldpar <- NULL
@@ -106,7 +106,7 @@ plot_points_on_image <- function(image_path,
   oldpar <- NULL
   grDevices::dev.off()
   device_open <- FALSE
-  out <- magick::image_read(tmp)
+  out <- pc_open_image(tmp)
   unlink(tmp)
   out
 }
