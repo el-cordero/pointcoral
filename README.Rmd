@@ -83,7 +83,7 @@ benthic map (middle, right) in
 
 A companion package,
 [pointcoralstudio](https://el-cordero.github.io/pointcoral/articles/studio.html), does the
-same work with the mouse. It is not available yet.
+same work with the mouse. It is still in development.
 
 ## Citation
 

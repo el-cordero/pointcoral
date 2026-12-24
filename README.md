@@ -84,7 +84,7 @@ train a dense benthic map (middle, right) in [Cordero and Sherman
 
 A companion package,
 [pointcoralstudio](https://el-cordero.github.io/pointcoral/articles/studio.html),
-does the same work with the mouse. It is not available yet.
+does the same work with the mouse. It is still in development.
 
 ## Citation
 
