@@ -35,5 +35,5 @@ after backing up the current state so that it can be undone.
 project <- create_project(file.path(tempdir(), "Backup_Example"))
 backup_project(project)
 list_backups(project)
-#> [1] "2026-12-23_203745"
+#> [1] "2026-12-24_211301"
 ```

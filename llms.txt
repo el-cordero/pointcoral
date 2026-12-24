@@ -78,7 +78,7 @@ _(Expert points (left) were exported with pointcoral and used to train a dense b
 
 A companion package,
 [pointcoralstudio](https://el-cordero.github.io/pointcoral/articles/studio.html),
-does the same work with the mouse. It is not available yet.
+does the same work with the mouse. It is still in development.
 
 ## Citation
 

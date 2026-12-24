@@ -33,5 +33,5 @@ Path of the report.
 project <- create_project(file.path(tempdir(), "Report_Example"))
 project <- add_points(project, system.file("extdata", package = "pointcoral"))
 write_report(project)
-#> [1] "/tmp/RtmpNR4g2p/Report_Example/6_results/Report.html"
+#> [1] "/tmp/RtmpF4o1JP/Report_Example/6_results/Report.html"
 ```

@@ -81,13 +81,18 @@
 <p>pointcoralstudio is the companion of pointcoral for working with the
 mouse. It uses the same project folder, so you can switch between the
 two at any time.</p>
-<p><strong>It is not available yet.</strong> It will be released on
-CRAN.</p>
+<p><strong>It is still in development</strong>, so things may change
+between versions. The code is on <a href="https://github.com/el-cordero/pointcoralstudio" class="external-link">GitHub</a>, and
+problems can be reported <a href="https://github.com/el-cordero/pointcoralstudio/issues" class="external-link">there</a>.</p>
 <div class="float">
 <img src="figures/app-points.jpg" alt="Labeling points."><div class="figcaption">Labeling points.</div>
 </div>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">pointcoralstudio</span><span class="fu">::</span><span class="fu">open_studio</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="co"># install.packages("pak")</span></span>
+<span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"el-cordero/pointcoral"</span><span class="op">)</span></span>
+<span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"el-cordero/pointcoralstudio"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">pointcoralstudio</span><span class="fu">::</span><span class="fu">open_studio</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p>It opens in your browser, but runs on your computer and works without
 internet. In RStudio you can also choose <strong>Open
 pointcoralstudio</strong> from the Addins menu.</p>

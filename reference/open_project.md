@@ -39,7 +39,7 @@ The project, invisibly for `save_project()`.
 project <- create_project(file.path(tempdir(), "Open_Example"))
 open_project(project$path)
 #> Open_Example
-#> /tmp/RtmpNR4g2p/Open_Example
+#> /tmp/RtmpF4o1JP/Open_Example
 #> • 0 photos, 0 reviewed
 #> • 0 points, 0 without a label, 0 flagged
 #> • 0 labels, 0 edits

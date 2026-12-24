@@ -77,7 +77,7 @@ cut_transect(img, file.path(tempdir(), "quadrats"), quadrats = 3)
 #> # A tibble: 3 × 9
 #>   quadrat image_path               left right   top bottom start_cm filled saved
 #>     <int> <chr>                   <int> <int> <int>  <int>    <dbl>  <dbl> <lgl>
-#> 1       1 /tmp/RtmpNR4g2p/quadra…     0   300     0    570       NA      1 TRUE 
-#> 2       2 /tmp/RtmpNR4g2p/quadra…   300   600     0    570       NA      1 TRUE 
-#> 3       3 /tmp/RtmpNR4g2p/quadra…   600   900     0    570       NA      1 TRUE 
+#> 1       1 /tmp/RtmpF4o1JP/quadra…     0   300     0    570       NA      1 TRUE 
+#> 2       2 /tmp/RtmpF4o1JP/quadra…   300   600     0    570       NA      1 TRUE 
+#> 3       3 /tmp/RtmpF4o1JP/quadra…   600   900     0    570       NA      1 TRUE 
 ```

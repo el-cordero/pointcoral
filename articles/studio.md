@@ -4,13 +4,20 @@ pointcoralstudio is the companion of pointcoral for working with the
 mouse. It uses the same project folder, so you can switch between the
 two at any time.
 
-**It is not available yet.** It will be released on CRAN.
+**It is still in development**, so things may change between versions.
+The code is on [GitHub](https://github.com/el-cordero/pointcoralstudio),
+and problems can be reported
+[there](https://github.com/el-cordero/pointcoralstudio/issues).
 
 ![Labeling points.](figures/app-points.jpg)
 
 Labeling points.
 
 ``` r
+
+# install.packages("pak")
+pak::pak("el-cordero/pointcoral")
+pak::pak("el-cordero/pointcoralstudio")
 
 pointcoralstudio::open_studio()
 ```

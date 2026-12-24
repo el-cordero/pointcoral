@@ -64,7 +64,7 @@ project <- add_photos(project, system.file("extdata", package = "pointcoral"))
 project <- place_points(project, n = 2, layout = "stratified", rows = 3, columns = 4)
 project
 #> Place_Example
-#> /tmp/RtmpNR4g2p/Place_Example
+#> /tmp/RtmpF4o1JP/Place_Example
 #> • 2 photos, 0 reviewed
 #> • 48 points, 48 without a label, 0 flagged
 #> • 0 labels, 0 edits

@@ -82,7 +82,7 @@ project <- create_project(file.path(tempdir(), "Points_Example"))
 project <- add_points(project, system.file("extdata", package = "pointcoral"))
 project
 #> Points_Example
-#> /tmp/RtmpNR4g2p/Points_Example
+#> /tmp/RtmpF4o1JP/Points_Example
 #> • 2 photos, 0 reviewed
 #> • 200 points, 0 without a label, 0 flagged
 #> • 15 labels, 0 edits

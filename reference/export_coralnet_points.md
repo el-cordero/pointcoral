@@ -39,5 +39,5 @@ export_coralnet_points(
   read_cpce_file(cpc),
   file.path(tempdir(), "pointcoral-coralnet-example")
 )
-#> [1] "/tmp/RtmpNR4g2p/pointcoral-coralnet-example/coralnet_points.csv"
+#> [1] "/tmp/RtmpF4o1JP/pointcoral-coralnet-example/coralnet_points.csv"
 ```

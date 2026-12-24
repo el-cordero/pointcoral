@@ -33,7 +33,7 @@ example_dir <- system.file("extdata", package = "pointcoral")
 project <- add_points(project, example_dir)
 project
 #> My_Reef
-#> /tmp/RtmppBzCdf/My_Reef
+#> /tmp/RtmpyI9Lgq/My_Reef
 #> • 2 photos, 0 reviewed
 #> • 200 points, 0 without a label, 0 flagged
 #> • 15 labels, 0 edits

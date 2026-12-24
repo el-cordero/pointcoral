@@ -60,7 +60,7 @@ strip covered more than once is in the `"overlap_percent"` attribute.
 ex <- system.file("extdata", package = "pointcoral")
 strip <- arrange_strip(ex, height = 200)
 draw_strip(strip, file.path(tempdir(), "strip.jpg"))
-#> [1] "/tmp/RtmpNR4g2p/strip.jpg"
+#> [1] "/tmp/RtmpF4o1JP/strip.jpg"
 pts <- locate_on_strip(strip, read_cpce_folder(ex, image_root = ex, recursive = FALSE))
 table(pts$repeated)
 #> 

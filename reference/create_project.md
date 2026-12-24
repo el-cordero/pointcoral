@@ -47,7 +47,7 @@ Every change is saved as you make it. Original files are copied to
 project <- create_project(file.path(tempdir(), "My_Reef"))
 project
 #> My_Reef
-#> /tmp/RtmpNR4g2p/My_Reef
+#> /tmp/RtmpF4o1JP/My_Reef
 #> • 0 photos, 0 reviewed
 #> • 0 points, 0 without a label, 0 flagged
 #> • 0 labels, 0 edits

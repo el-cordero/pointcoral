@@ -39,5 +39,5 @@ points still line up.
 ``` r
 photo <- system.file("extdata", "H_211_E_U-1.jpg", package = "pointcoral")
 correct_color(photo, file.path(tempdir(), "corrected"), strength = 0.8)
-#> [1] "/tmp/RtmpNR4g2p/corrected/H_211_E_U-1_corrected.jpg"
+#> [1] "/tmp/RtmpF4o1JP/corrected/H_211_E_U-1_corrected.jpg"
 ```

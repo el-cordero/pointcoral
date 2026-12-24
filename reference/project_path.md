@@ -32,5 +32,5 @@ A path. The file does not need to exist.
 ``` r
 project <- create_project(file.path(tempdir(), "Path_Example"))
 project_path(project, "results", "Results.xlsx")
-#> [1] "/tmp/RtmpNR4g2p/Path_Example/6_results/Results.xlsx"
+#> [1] "/tmp/RtmpF4o1JP/Path_Example/6_results/Results.xlsx"
 ```

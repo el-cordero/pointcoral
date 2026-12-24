@@ -58,5 +58,5 @@ plot_contact_sheet(
   system.file("extdata", package = "pointcoral"),
   file.path(tempdir(), "sheet.jpg"), columns = 2, width = 300
 )
-#> [1] "/tmp/RtmpNR4g2p/sheet.jpg"
+#> [1] "/tmp/RtmpF4o1JP/sheet.jpg"
 ```

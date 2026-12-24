@@ -29,5 +29,5 @@ Paths of the overlays.
 project <- create_project(file.path(tempdir(), "Overlay_Example"))
 project <- add_points(project, system.file("extdata", package = "pointcoral"))
 write_overlays(project, "H_211_E_U-1")
-#> [1] "/tmp/RtmpNR4g2p/Overlay_Example/4_quality_check/overlays/H_211_E_U-1.jpg"
+#> [1] "/tmp/RtmpF4o1JP/Overlay_Example/4_quality_check/overlays/H_211_E_U-1.jpg"
 ```

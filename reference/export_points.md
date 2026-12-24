@@ -43,5 +43,5 @@ Path of the file or folder.
 project <- create_project(file.path(tempdir(), "Export_Example"))
 project <- add_points(project, system.file("extdata", package = "pointcoral"))
 export_points(project, "coralnet")
-#> [1] "/tmp/RtmpNR4g2p/Export_Example/7_exports/coralnet/coralnet_points.csv"
+#> [1] "/tmp/RtmpF4o1JP/Export_Example/7_exports/coralnet/coralnet_points.csv"
 ```
